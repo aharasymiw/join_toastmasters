@@ -1,0 +1,41 @@
+// Cloudflare Workers deployment for join.evaluation.forum.
+// See README.md → "Deploying to Cloudflare" for the one-time setup.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "evaluation-forum-join",
+  "main": "src/server/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // pg, better-auth and Buffer need Node's built-in modules.
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The built SPA. Cloudflare serves these files itself; only /api/* reaches
+  // the Worker. Unknown paths fall back to index.html.
+  "assets": {
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"],
+  },
+
+  "routes": [{ "pattern": "join.evaluation.forum", "custom_domain": true }],
+
+  // Postgres, through Hyperdrive's connection pool.
+  // Create with: wrangler hyperdrive create evaluation-forum-db --connection-string="postgres://…"
+  // then paste the id it prints here.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }],
+
+  // Daily cleanup of expired drafts, sessions and codes (09:17 UTC).
+  "triggers": { "crons": ["17 9 * * *"] },
+
+  // Non-secret settings. Secrets (BETTER_AUTH_SECRET, RESEND_API_KEY) are set
+  // with `wrangler secret put NAME` and never appear in this file.
+  "vars": {
+    "APP_URL": "https://join.evaluation.forum",
+    "EMAIL_FROM": "Evaluation Forum <join@evaluation.forum>",
+    "CLUB_NAME": "Evaluation Forum",
+    "CLUB_DUES_CENTS": "0",
+    "CLUB_NEW_MEMBER_FEE_CENTS": "0",
+    "APP_TIME_ZONE": "America/Denver",
+  },
+
+  "observability": { "enabled": true },
+}

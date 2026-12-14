@@ -1,0 +1,114 @@
+import type { FeeBreakdown, MembershipType, Period } from "../shared/fees.ts";
+import type { FieldErrors, FormValues, SubmissionValues } from "../shared/schema.ts";
+
+export interface FormContext {
+  period: Period;
+  /** MM/DD/YYYY in the club's time zone. */
+  today: string;
+  club: {
+    name: string;
+    duesCents: number;
+    newMemberFeeCents: number;
+  };
+  draftTtlDays: number;
+}
+
+export interface SubmittedApplication {
+  status: "submitted";
+  submittedAt: string;
+  firstName: string;
+  membershipType: MembershipType;
+  fees: FeeBreakdown & { period: Period };
+}
+
+export type StoredApplication =
+  | { status: "none" }
+  | { status: "draft"; values: FormValues; savedAt: string; expiresAt: string }
+  | SubmittedApplication;
+
+export interface Session {
+  signedIn: true;
+  email: string;
+  application: StoredApplication;
+  context: FormContext;
+}
+
+export interface ApiError {
+  status: number;
+  code: string;
+  message: string;
+  retryAfter?: number;
+  fields?: FieldErrors & { email?: string; otp?: string };
+}
+
+export type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
+
+const OFFLINE: ApiError = {
+  status: 0,
+  code: "OFFLINE",
+  message: "We couldn’t reach the server. Check your connection and try again.",
+};
+
+async function request<T>(
+  method: "GET" | "POST" | "PUT" | "DELETE",
+  path: string,
+  body?: unknown,
+  init?: { keepalive?: boolean },
+): Promise<Result<T>> {
+  let response: Response;
+  try {
+    const options: RequestInit = { method, credentials: "same-origin" };
+    if (body !== undefined) {
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(body);
+    }
+    if (init?.keepalive) options.keepalive = true;
+    response = await fetch(`/api${path}`, options);
+  } catch {
+    return { ok: false, error: OFFLINE };
+  }
+
+  let payload: unknown;
+  try {
+    payload = await response.json();
+  } catch {
+    payload = undefined;
+  }
+
+  if (response.ok) return { ok: true, data: payload as T };
+
+  const error = (payload as { error?: Partial<ApiError> } | undefined)?.error;
+  return {
+    ok: false,
+    error: {
+      status: response.status,
+      code: typeof error?.code === "string" ? error.code : "UNKNOWN",
+      message:
+        typeof error?.message === "string"
+          ? error.message
+          : "Something went wrong. Try again in a minute.",
+      retryAfter: typeof error?.retryAfter === "number" ? error.retryAfter : undefined,
+      fields: error?.fields,
+    },
+  };
+}
+
+export const api = {
+  sendCode: (email: string) =>
+    request<{ expiresInSeconds: number; resendAfterSeconds: number }>("POST", "/auth/send-code", {
+      email,
+    }),
+  verifyCode: (email: string, otp: string) =>
+    request<{ ok: true }>("POST", "/auth/verify-code", { email, otp }),
+  signOut: () => request<{ ok: true }>("POST", "/auth/sign-out", {}),
+  session: () => request<Session | { signedIn: false }>("GET", "/session"),
+  saveDraft: (values: FormValues, init?: { keepalive?: boolean }) =>
+    request<{ savedAt: string; expiresAt: string }>("PUT", "/application", values, init),
+  clearDraft: () => request<{ ok: true }>("DELETE", "/application"),
+  submit: (values: SubmissionValues) =>
+    request<{ confirmationSent: boolean; application: SubmittedApplication }>(
+      "POST",
+      "/application/submit",
+      values,
+    ),
+};

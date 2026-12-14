@@ -1,0 +1,51 @@
+{
+  "name": "join_toastmasters",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "dev:api": "node --env-file=.env --watch src/server/node.ts",
+    "build": "tsc && vp build",
+    "start": "node --env-file-if-exists=.env src/server/node.ts",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.ts",
+    "check": "vp check",
+    "test": "vp test run",
+    "preview:worker": "wrangler dev --port 8788 --local-upstream localhost:8788",
+    "deploy": "vp build && wrangler deploy"
+  },
+  "dependencies": {
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@hono/node-server": "^2.1.11",
+    "better-auth": "^1.7.30",
+    "hono": "^5.0.2",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "resend": "^6.44.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~7.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "wrangler": "^4.173.1"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

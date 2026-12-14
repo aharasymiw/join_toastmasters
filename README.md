@@ -1,0 +1,153 @@
+# Evaluation Forum — membership application
+
+The site at **join.evaluation.forum**. A prospective member confirms their email with a
+one-time code, fills out the Toastmasters membership application (pages 1–2 of Item 800),
+and submits it. They can stop partway; an unsent application is kept for 30 days.
+
+- **Frontend:** React single-page app, built with Vite+ (`vp`).
+- **Backend:** Hono, with better-auth (email one-time codes) and `pg` for Postgres.
+- **Email:** Resend.
+- **Hosting:** Cloudflare Workers + Hyperdrive, with Postgres hosted elsewhere (e.g. Neon).
+  The same app also runs as an ordinary Node server (`src/server/node.ts`), which is what
+  local development uses.
+
+## Run it locally
+
+You need Node 24+, `vp`, and a Postgres database.
+
+```sh
+cp .env.example .env          # then set DATABASE_URL and BETTER_AUTH_SECRET
+vp install
+vp run migrate                # creates the tables
+vp run dev:api                # API on http://localhost:8787  (terminal 1)
+vp dev                        # site on http://localhost:5173 (terminal 2)
+```
+
+With `RESEND_API_KEY` blank, nothing is emailed: sign-in codes and confirmation emails are
+printed in the `dev:api` terminal.
+
+| Command                 | What it does                                                  |
+| ----------------------- | ------------------------------------------------------------- |
+| `vp run test`           | Unit tests (fees, validation, emails, IP handling)            |
+| `vp check`              | Format, lint and type-check                                   |
+| `vp run build`          | Type-check, then build the SPA into `dist/client`             |
+| `vp run start`          | Serve API + built SPA from Node on `PORT`                     |
+| `vp run preview:worker` | Run the real Workers runtime locally on http://localhost:8788 |
+
+`preview:worker` needs a `.dev.vars` file (git-ignored) and a local database string:
+
+```sh
+printf 'NODE_ENV=development\nAPP_URL=http://localhost:8788\nBETTER_AUTH_SECRET=%s\n' "$(openssl rand -base64 48)" > .dev.vars
+export CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE="postgres://user:password@127.0.0.1:5432/signup_dev"
+vp run build && vp run preview:worker
+```
+
+## Where things are
+
+```
+migrations/            SQL, applied in order by scripts/migrate.ts
+src/shared/            Used by both browser and server
+  schema.ts            Every validation rule (Zod)
+  fees.ts              Dues, fees, totals: the only place money is computed
+  tax.ts               Sales tax table  ← VERIFY BEFORE LAUNCH (see below)
+src/server/
+  app.ts               Routes, CSRF check, security headers, rate-limit calls
+  auth.ts              better-auth: code length, lifetime, attempts, sessions
+  rate-limit.ts        All limits (RULES) and the Postgres-backed limiter
+  applications.ts      Every SQL statement for applications; 30-day expiry; purge
+  email.ts             Resend + the three email templates
+  node.ts / worker.ts  The two entry points (Node / Cloudflare Workers)
+src/client/            The React app
+public/_headers        Security headers for static files on Cloudflare
+wrangler.jsonc         Cloudflare deployment config
+```
+
+## Deploying to Cloudflare
+
+One-time setup:
+
+1. **Postgres.** Create a database (Neon's free plan is enough to start), in a US region.
+   Run the migrations against it from your machine:
+   `DATABASE_URL="postgres://…" vp run migrate`
+2. **Hyperdrive.** Create the connection pool **with caching off** — Hyperdrive caches
+   `SELECT`s for up to a minute by default, which would serve stale sessions and drafts:
+   ```sh
+   vp exec wrangler hyperdrive create evaluation-forum-db \
+     --connection-string="postgres://…" --caching-disabled
+   ```
+   Paste the id it prints into `wrangler.jsonc` (`hyperdrive[0].id`).
+3. **Resend.** Verify a sending domain (e.g. `evaluation.forum`) in Resend and add the
+   SPF/DKIM/DMARC records it gives you in Cloudflare DNS. Create an API key limited to
+   sending. Make sure `EMAIL_FROM` in `wrangler.jsonc` is on that domain.
+4. **Secrets.**
+   ```sh
+   openssl rand -base64 48 | vp exec wrangler secret put BETTER_AUTH_SECRET
+   vp exec wrangler secret put RESEND_API_KEY
+   ```
+5. **Deploy:** `vp run deploy`. The `routes` entry attaches `join.evaluation.forum`.
+
+Recommended Cloudflare dashboard settings: "Always Use HTTPS" on; a WAF rate-limiting rule
+on `/api/auth/*` as an outer layer; Bot Fight Mode on.
+
+Later schema changes: add `migrations/00N_name.sql`, run `vp run migrate` against production,
+then deploy.
+
+## Sales tax: read this before launch
+
+`src/shared/tax.ts` holds the table used to estimate line 3 (sales tax). It is a **seed, not
+verified data**:
+
+- Rates are **state-level only**. City, county and district taxes are not included, so the
+  estimate is low wherever local tax applies.
+- Which states tax the new member fee (currently CO, HI, LA, PA, TX, WA) and membership dues
+  (currently none) is a best-knowledge guess. Toastmasters International publishes the real
+  list as an interactive map that could not be read automatically:
+  https://www.toastmasters.org/membership/leadership/tax-and-legal-resources/tax-rates
+- The app labels the figure "Estimated sales tax" and tells the applicant that Toastmasters
+  International sets the final amount. Keep that wording unless the table is verified.
+
+Update the table (and `TAX_TABLE_VERSION`, which is stored with every submission), then run
+`vp run test`.
+
+## Security model, briefly
+
+- **Sign-in:** 6-digit code, emailed; stored hashed; dies after 10 minutes, 5 wrong tries, or
+  first use; a new request replaces it. No passwords exist.
+- **Rate limits** (`RULES` in `rate-limit.ts`): per email and per IP on sending and checking
+  codes, per user on saving and submitting, and a per-IP ceiling on the whole API. Stored in
+  Postgres, keyed by HMAC, so limits hold across Workers and no email/IP is stored readable.
+- **Sessions:** HttpOnly, SameSite=Strict, Secure cookie; ends after an hour idle. The session
+  token never reaches JavaScript.
+- **CSRF:** every state-changing request must carry our own `Origin` and be JSON.
+- **XSS:** React escapes all output; a strict Content-Security-Policy allows scripts, styles
+  and fonts only from the site itself; emails escape every interpolated value.
+- **SQL injection:** every value is a bound parameter; column names come from a fixed list.
+- **Validation:** the same Zod schemas run in the browser (for feedback) and on the server
+  (as the gate). Unknown fields are rejected. Fees are always recomputed on the server.
+  The database repeats the important rules as `CHECK` constraints.
+- **Data lifetime:** unsent applications are deleted 30 days after their last save; expired
+  sessions and codes are purged daily; people who verified an email but have no application
+  are removed after 30 days. **Submitted applications are kept until you delete them.**
+
+## Reading submitted applications
+
+There is no admin screen. Query the database:
+
+```sql
+SELECT submitted_at, first_name, last_name, email, mobile_phone, membership_type,
+       total_international_cents / 100.0 AS total_usd
+  FROM application
+ WHERE status = 'submitted'
+ ORDER BY submitted_at DESC;
+```
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+That license does not cover Toastmasters International's own material. The
+Member's Agreement and Release, A Toastmaster's Promise, the fee descriptions
+and the other wording taken from the Toastmasters membership application
+(Item 800) belong to Toastmasters International and are reproduced here only so
+a club can collect its own applications. This project is not affiliated with or
+endorsed by Toastmasters International.

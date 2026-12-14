@@ -1,0 +1,852 @@
+/*
+ * Evaluation Forum membership application.
+ *
+ * Type: Montserrat for headings and figures, Source Sans 3 for reading.
+ * Colour: deep blue and maroon on white, with one yellow "highlighter" reserved
+ * for things the form fills in or needs you to know (your dues month, how long
+ * a saved application is kept).
+ */
+
+:root {
+  --ink: #12263a;
+  --blue: #004165;
+  --maroon: #772432;
+  --maroon-dark: #5c1b27;
+  --yellow: #f2df74;
+  --yellow-soft: #fbf4c9;
+  --page: #e9edf1;
+  --paper: #ffffff;
+  --panel: #eef1f4;
+  --rule: #c3ccd5;
+  --field-border: #66727f;
+  --muted: #485868;
+  --disabled: #7d8894;
+  --error: #a3151b;
+  --error-soft: #fbeceb;
+  --success: #14603a;
+  --success-soft: #e7f3ec;
+  --info-soft: #e6eef4;
+
+  --font-body: "Source Sans 3 Variable", "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Montserrat Variable", "Montserrat", "Avenir Next", system-ui, sans-serif;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-block: 6rem;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+legend,
+.wordmark {
+  font-family: var(--font-display);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1 {
+  margin: 0 0 var(--space-3);
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 2.5rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--blue);
+}
+
+h1:focus {
+  outline: none;
+}
+
+h2 {
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+
+p {
+  margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--blue);
+  text-underline-offset: 0.15em;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* ---------- page furniture ---------- */
+
+.masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-4) max(var(--space-4), calc((100% - 46rem) / 2));
+  background: var(--blue);
+  color: #fff;
+}
+
+.wordmark {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.masthead-note {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: #cfdde6;
+}
+
+.page {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5) var(--space-7);
+  background: var(--paper);
+  min-height: 60vh;
+}
+
+.page-narrow {
+  max-width: 38rem;
+}
+
+.lede {
+  font-size: 1.1875rem;
+  color: var(--muted);
+  max-width: 34rem;
+}
+
+.colophon {
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: var(--space-5);
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.colophon p {
+  margin: 0;
+}
+
+/* Numbered steps: used only where the content really is a sequence. */
+.steps {
+  margin: var(--space-5) 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  position: relative;
+  padding: var(--space-3) 0 var(--space-3) 3rem;
+  border-top: 1px solid var(--rule);
+  counter-increment: step;
+}
+
+.steps li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+
+.steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: var(--space-3);
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--maroon);
+}
+
+/* ---------- messages ---------- */
+
+.notice {
+  margin: var(--space-4) 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--blue);
+  background: var(--info-soft);
+}
+
+.notice-error {
+  border-left-color: var(--error);
+  background: var(--error-soft);
+  color: #6d0d12;
+}
+
+.notice-success {
+  border-left-color: var(--success);
+  background: var(--success-soft);
+}
+
+.retention {
+  margin: var(--space-4) 0 var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  background: var(--yellow-soft);
+  box-shadow: inset 4px 0 0 var(--yellow);
+}
+
+.retention p {
+  margin: 0;
+}
+
+.save-state {
+  margin-top: var(--space-2) !important;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.save-state-saved {
+  color: var(--success);
+}
+
+.save-state-failed {
+  color: var(--error);
+  font-weight: 600;
+}
+
+/* ---------- form structure ---------- */
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.section {
+  margin-top: var(--space-6);
+  padding-top: var(--space-4);
+  border-top: 2px solid var(--ink);
+}
+
+/* Legends ignore normal flow; floating one makes it behave like a heading. */
+legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+legend + * {
+  clear: both;
+}
+
+.section-note {
+  color: var(--muted);
+}
+
+.card {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  border: 1px solid var(--rule);
+  border-top: 4px solid var(--blue);
+}
+
+.card h2 {
+  margin-top: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.grid > .field {
+  grid-column: span 6;
+  margin: 0;
+}
+
+@media (min-width: 40rem) {
+  .grid > .span-2 {
+    grid-column: span 2;
+  }
+  .grid > .span-3 {
+    grid-column: span 3;
+  }
+  .grid > .span-4 {
+    grid-column: span 4;
+  }
+}
+
+/* ---------- controls ---------- */
+
+.field {
+  margin-bottom: var(--space-4);
+}
+
+/* Label sits closer to its own input than to the field above it. */
+.field > label {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-weight: 600;
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select {
+  display: block;
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0.75rem;
+  border: 1.5px solid var(--field-border);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  /* Never below 16px: stops iOS zooming the page on focus. */
+  font-size: max(1rem, 1em);
+}
+
+@media (pointer: coarse) {
+  input:not([type="checkbox"], [type="radio"]),
+  select {
+    min-height: 3.25rem;
+  }
+}
+
+select {
+  appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2312263a' stroke-width='2'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.875rem center;
+  background-size: 0.75rem;
+}
+
+input::placeholder {
+  color: #8591a0;
+  opacity: 1;
+}
+
+input[readonly]:not([type="checkbox"]),
+input:disabled:not([type="checkbox"], [type="radio"]) {
+  border-style: dashed;
+  border-color: var(--rule);
+  background: var(--panel);
+  color: var(--muted);
+}
+
+input[aria-invalid="true"]:not([type="checkbox"], [type="radio"]),
+select[aria-invalid="true"],
+input:user-invalid:not([type="checkbox"], [type="radio"]),
+select:user-invalid {
+  border-color: var(--error);
+  border-width: 2px;
+  background: #fffafa;
+}
+
+.hint {
+  margin: var(--space-1) 0 0;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.error {
+  margin: var(--space-1) 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--error);
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.375rem;
+  height: 1.375rem;
+  margin: 0;
+  accent-color: var(--blue);
+  flex: none;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--space-3);
+  align-items: start;
+  margin-bottom: var(--space-3);
+}
+
+.check input {
+  margin-top: 0.125rem;
+}
+
+/* Padding widens the tap target without moving anything. */
+.check label,
+.choice {
+  padding: var(--space-2) 0;
+  margin: calc(var(--space-2) * -1) 0;
+}
+
+.check .error {
+  grid-column: 2;
+}
+
+.check:has(input:disabled) label {
+  color: var(--disabled);
+}
+
+.choices {
+  margin: var(--space-4) 0;
+}
+
+.choices > legend {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-body);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.choices-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+  margin-bottom: var(--space-3);
+}
+
+.choices-row .check {
+  margin-bottom: 0;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.field-code input {
+  max-width: 12rem;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-signature input {
+  font-family: var(--font-display);
+  font-weight: 600;
+  border-width: 0 0 2px;
+  border-radius: 0;
+  border-color: var(--ink);
+  padding-left: 0;
+}
+
+.reveal {
+  padding: var(--space-4) var(--space-4) 0;
+  border-left: 4px solid var(--blue);
+  background: var(--info-soft);
+}
+
+.reveal .grid {
+  padding-bottom: var(--space-4);
+  margin-bottom: 0;
+}
+
+/* ---------- buttons ---------- */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.actions-final {
+  padding-top: var(--space-5);
+  border-top: 2px solid var(--ink);
+}
+
+.button {
+  min-height: 3rem;
+  padding: 0.625rem 1.25rem;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.button-primary {
+  background: var(--maroon);
+  color: #fff;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--maroon-dark);
+}
+
+.button-secondary {
+  border-color: var(--blue);
+  background: #fff;
+  color: var(--blue);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--info-soft);
+}
+
+.button-quiet {
+  padding-inline: var(--space-2);
+  background: none;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.button-danger {
+  background: var(--error);
+  color: #fff;
+}
+
+/* ---------- facts (read-only label/value pairs) ---------- */
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0 0 var(--space-4);
+}
+
+.facts dt {
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* ---------- dues and fees ---------- */
+
+.money {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ledger-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.ledger-line-stacked {
+  display: block;
+}
+
+.ledger-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.ledger-label {
+  margin: 0;
+  font-weight: 600;
+}
+
+.ledger-amount {
+  font-size: 1.125rem;
+}
+
+.ledger-total {
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+}
+
+.ledger-total .ledger-label {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.ledger-total .ledger-amount {
+  font-size: 1.5rem;
+}
+
+.ledger-total .money {
+  font-weight: 700;
+}
+
+.dues-began {
+  margin: var(--space-4) 0 var(--space-2);
+}
+
+/* The month grid from the paper form: two months to a row, one price. */
+.dues {
+  border: 1px solid var(--rule);
+}
+
+.dues-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--disabled);
+}
+
+.dues-row + .dues-row {
+  border-top: 1px solid var(--rule);
+}
+
+.dues-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.dues-month {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.dues-or {
+  font-size: 0.9375rem;
+}
+
+.dues-rate .money {
+  font-weight: 500;
+}
+
+.dues-row-active {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.dues-row-active label:has(input:checked) {
+  font-weight: 700;
+}
+
+.dues-row-active .dues-rate .money {
+  font-weight: 700;
+}
+
+.dues-row-active input:checked {
+  accent-color: var(--ink);
+}
+
+.worksheet {
+  margin-top: var(--space-5);
+  padding: var(--space-4) var(--space-4) var(--space-3);
+  background: var(--panel);
+}
+
+.worksheet-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--rule);
+}
+
+.worksheet-line:first-of-type {
+  margin-top: var(--space-3);
+}
+
+input.worksheet-input {
+  width: 7rem;
+  min-height: 2.5rem;
+  padding-block: 0.25rem;
+  text-align: right;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  background: #dfe4e9;
+  color: var(--disabled);
+}
+
+.worksheet-total {
+  border-top: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+.worksheet-total .money {
+  font-size: 1.1875rem;
+  font-weight: 700;
+}
+
+/* ---------- agreement text ---------- */
+
+.legal {
+  max-height: 22rem;
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: 1px solid var(--rule);
+  background: #fbfcfd;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.legal ul,
+.promise ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.legal li,
+.promise li {
+  margin-bottom: var(--space-2);
+}
+
+.legal > :last-child {
+  margin-bottom: 0;
+}
+
+.promise {
+  padding: var(--space-4);
+  background: var(--panel);
+}
+
+.promise li::marker {
+  color: var(--maroon);
+}
+
+/* ---------- confirmation summary ---------- */
+
+.summary {
+  width: 100%;
+  margin: var(--space-5) 0 var(--space-3);
+  border-collapse: collapse;
+}
+
+.summary caption {
+  padding-bottom: var(--space-2);
+  text-align: left;
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.summary th,
+.summary td {
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--rule);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.summary td {
+  text-align: right;
+}
+
+.summary-total th,
+.summary-total td {
+  border-top: 2px solid var(--ink);
+  font-weight: 700;
+}
+
+/* ---------- dialog ---------- */
+
+dialog {
+  width: min(30rem, calc(100vw - 2rem));
+  padding: var(--space-5);
+  border: 0;
+  border-top: 4px solid var(--maroon);
+  border-radius: 4px;
+  color: var(--ink);
+  box-shadow: 0 1rem 3rem rgb(18 38 58 / 0.3);
+}
+
+dialog::backdrop {
+  background: rgb(18 38 58 / 0.55);
+}
+
+dialog h2 {
+  margin-top: 0;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 30rem) {
+  .page {
+    padding-inline: var(--space-4);
+  }
+
+  .dues-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .dues-rate {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
+  .actions .button {
+    width: 100%;
+  }
+}
+
+@media print {
+  .masthead,
+  .actions,
+  .colophon {
+    display: none;
+  }
+}
