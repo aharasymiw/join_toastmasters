@@ -87,11 +87,16 @@ One-time setup:
    ```
 5. **Deploy:** `vp run deploy`. The `routes` entry attaches `join.evaluation.forum`.
 
+After that, deploys are automatic: `.github/workflows/ci.yml` checks every pull request,
+and each push to `main` (a merged PR) is checked again, has its new migrations applied, and
+is deployed. It needs three GitHub Actions secrets, listed at the top of that file.
+
 Recommended Cloudflare dashboard settings: "Always Use HTTPS" on; a WAF rate-limiting rule
 on `/api/auth/*` as an outer layer; Bot Fight Mode on.
 
-Later schema changes: add `migrations/00N_name.sql`, run `vp run migrate` against production,
-then deploy.
+Later schema changes: add `migrations/00N_name.sql` and merge. The workflow migrates
+before it deploys. Keep migrations additive (new columns, new tables) so the code that is
+still live keeps working while it runs.
 
 ## Sales tax: read this before launch
 
