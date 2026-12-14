@@ -19,9 +19,11 @@ import {
   saveDraft,
   submitApplication,
 } from "./applications.ts";
+import { countersignSchema } from "../shared/officer.ts";
 import { CODE_TTL_SECONDS, INTERNAL_IP_HEADER, type Auth } from "./auth.ts";
 import type { Config } from "./config.ts";
 import { confirmationEmail, officerEmail, type Mailer } from "./email.ts";
+import { countersign, getSubmitted, isApplicationId, listSubmitted } from "./officer.ts";
 import { RULES, normalizeIp, type RateLimiter, type Verdict } from "./rate-limit.ts";
 
 export interface Deps {
@@ -359,6 +361,7 @@ export function createApp(options: AppOptions) {
     return c.json({
       signedIn: true as const,
       email: session.user.email,
+      officer: isOfficer(config, session.user.email),
       application: await getApplication(pool, session.user.id),
       context: formContext(config),
     });
@@ -376,6 +379,10 @@ export function createApp(options: AppOptions) {
     c.set("user", { id: session.user.id, email: session.user.email });
     return next();
   });
+
+  function isOfficer(config: Config, email: string): boolean {
+    return config.officerEmails.includes(email.toLowerCase());
+  }
 
   function formContext(config: Config) {
     const now = new Date();
@@ -472,6 +479,7 @@ export function createApp(options: AppOptions) {
           ...officerEmail({
             membershipType: submission.membershipType,
             clubName: config.club.name,
+            appUrl: config.appUrl,
           }),
         });
       } catch (error) {
@@ -492,7 +500,59 @@ export function createApp(options: AppOptions) {
     });
   });
 
+  /* ---------- club officers (signed in and named in OFFICER_EMAILS) ---------- */
+
+  const officer = new Hono<Env>();
+
+  officer.use(async (c, next) => {
+    const { auth, config, limiter } = c.var.deps;
+    const session = await auth.api.getSession({ headers: c.req.raw.headers });
+    if (!session) {
+      return fail(c, 401, "SIGNED_OUT", "Your session has ended. Sign in again to continue.");
+    }
+    if (!isOfficer(config, session.user.email)) {
+      return fail(c, 403, "NOT_AN_OFFICER", "This page is for club officers.");
+    }
+    const verdict = await limiter.consume("officer:user", session.user.id, RULES.officerPerUser);
+    if (!verdict.allowed) return tooMany(c, verdict, "Too many requests. Wait a minute.");
+    c.set("user", { id: session.user.id, email: session.user.email });
+    return next();
+  });
+
+  officer.get("/applications", async (c) => {
+    return c.json({ applications: await listSubmitted(c.var.deps.pool) });
+  });
+
+  officer.get("/applications/:id", async (c) => {
+    const id = c.req.param("id");
+    const found = isApplicationId(id) ? await getSubmitted(c.var.deps.pool, id) : null;
+    if (!found) return fail(c, 404, "NOT_FOUND", "That application doesn’t exist.");
+    return c.json({ application: found });
+  });
+
+  officer.post("/applications/:id/countersign", async (c) => {
+    const id = c.req.param("id");
+    if (!isApplicationId(id)) return fail(c, 404, "NOT_FOUND", "That application doesn’t exist.");
+    const parsed = await readJson(c, countersignSchema);
+    if ("response" in parsed) return parsed.response;
+
+    const { pool } = c.var.deps;
+    const signed = await countersign(pool, id, {
+      email: c.var.user.email,
+      signature: parsed.data.signature,
+    });
+    const found = await getSubmitted(pool, id);
+    if (!found) return fail(c, 404, "NOT_FOUND", "That application doesn’t exist.");
+    if (!signed) {
+      return fail(c, 409, "ALREADY_COUNTERSIGNED", "This application is already countersigned.", {
+        application: found,
+      });
+    }
+    return c.json({ application: found });
+  });
+
   api.route("/application", application);
+  api.route("/officer", officer);
   api.all("*", (c) => fail(c, 404, "NOT_FOUND", "Not found."));
   api.onError((error, c) => {
     // Full detail to the log, nothing to the client.

@@ -8,25 +8,32 @@ import { STATE_CODES, STATE_TAX, isStateCode, zipMatchesState } from "./tax.ts";
  * is trusted until the server has parsed it with these same schemas.
  */
 
-export const GENDERS = ["male", "female", "non_binary", "decline"] as const;
+// Same order as Toastmasters' own Add Membership form, so an officer copying
+// an application across sees the options where they expect them.
+export const GENDERS = ["female", "male", "decline", "non_binary"] as const;
 export type Gender = (typeof GENDERS)[number];
 
 export const GENDER_LABELS: Record<Gender, string> = {
-  male: "Male",
   female: "Female",
-  non_binary: "Non-binary",
+  male: "Male",
   decline: "Decline to respond",
+  non_binary: "Non-binary",
 };
 
 export const OTP_LENGTH = 6;
 
-/** Field length limits. The database enforces the same numbers with CHECKs. */
+/**
+ * Field length limits. Where Toastmasters' own Add Membership form is stricter
+ * than ours used to be (email, organization, city), we match it, so an officer
+ * can copy every answer across without trimming. The database CHECKs allow at
+ * least these numbers.
+ */
 export const LIMITS = {
-  email: 254,
+  email: 100,
   name: 50,
-  organization: 60,
+  organization: 35,
   addressLine: 35, // "limit 35 characters" on the paper form
-  city: 50,
+  city: 35,
   postalCode: 10,
   phone: 25,
   transferDate: 7,
@@ -34,6 +41,7 @@ export const LIMITS = {
   clubNumber: 8,
   clubCity: 50,
   memberNumber: 13,
+  sponsorName: 100,
   signature: 100,
 } as const;
 
@@ -137,6 +145,7 @@ export interface FormValues {
   previousClubName: string;
   previousClubNumber: string;
   memberNumber: string;
+  sponsorName: string;
   contactMail: boolean;
   contactEmail: boolean;
   contactPhone: boolean;
@@ -156,7 +165,8 @@ export const EMPTY_FORM: FormValues = {
   clubNumber: "",
   clubCity: "",
   assistiveTechnology: false,
-  gender: "",
+  // Toastmasters requires an answer; this one is the least presumptuous default.
+  gender: "decline",
   lastName: "",
   firstName: "",
   middleName: "",
@@ -173,6 +183,7 @@ export const EMPTY_FORM: FormValues = {
   previousClubName: "",
   previousClubNumber: "",
   memberNumber: "",
+  sponsorName: "",
   contactMail: false,
   contactEmail: false,
   contactPhone: false,
@@ -223,11 +234,18 @@ export const draftSchema = z.strictObject({
   previousClubName: draftText(LIMITS.clubName),
   previousClubNumber: draftText(LIMITS.clubNumber),
   memberNumber: draftText(LIMITS.memberNumber),
+  sponsorName: draftText(LIMITS.sponsorName),
   contactMail: z.boolean(),
   contactEmail: z.boolean(),
   contactPhone: z.boolean(),
   noNonEssentialContact: z.boolean(),
 }) satisfies z.ZodType<FormValues, unknown>;
+
+/** Digits only, without a leading US country code, for comparing two numbers. */
+function phoneDigits(value: string): string {
+  const digits = value.replace(/\D/g, "");
+  return digits.length === 11 && digits.startsWith("1") ? digits.slice(1) : digits;
+}
 
 /**
  * Rules that involve more than one answer. Kept as a plain function because
@@ -253,6 +271,15 @@ function crossFieldIssues(raw: Record<string, unknown>): Array<[keyof Submission
 
   if (str("homePhone") === "" && str("mobilePhone") === "") {
     issues.push(["mobilePhone", "Enter at least one phone number."]);
+  }
+
+  // Toastmasters' form refuses the same number in both boxes.
+  const home = phoneDigits(str("homePhone"));
+  if (home !== "" && home === phoneDigits(str("mobilePhone"))) {
+    issues.push([
+      "homePhone",
+      "Your home number is the same as your mobile number. Leave home blank, or enter a different number.",
+    ]);
   }
 
   if (
@@ -389,6 +416,11 @@ export const submissionSchema = z
           .string()
           .regex(MEMBER_NUMBER_RE, "Member numbers are digits, optionally starting with PN-."),
       ),
+    sponsorName: text({
+      max: LIMITS.sponsorName,
+      pattern: ORG_RE,
+      patternMessage: "Use letters, numbers, and basic punctuation only.",
+    }),
     contactMail: z.boolean(),
     contactEmail: z.boolean(),
     contactPhone: z.boolean(),

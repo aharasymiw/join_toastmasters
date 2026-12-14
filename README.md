@@ -83,6 +83,7 @@ One-time setup:
    ```sh
    openssl rand -base64 48 | vp exec wrangler secret put BETTER_AUTH_SECRET
    vp exec wrangler secret put RESEND_API_KEY
+   vp exec wrangler secret put OFFICER_EMAILS   # officers' addresses, comma-separated
    ```
 5. **Deploy:** `vp run deploy`. The `routes` entry attaches `join.evaluation.forum`.
 
@@ -131,10 +132,12 @@ Update the table (and `TAX_TABLE_VERSION`, which is stored with every submission
 
 ## Reading submitted applications
 
-There is no admin screen. Query the database:
+Club officers named in `OFFICER_EMAILS` sign in at the site with an emailed code and get the
+officer page: every submitted application in Toastmasters' Add Membership order, with
+plain-English copy buttons and a countersignature. For anything else, query the database:
 
 ```sql
-SELECT submitted_at, first_name, last_name, email, mobile_phone, membership_type,
+SELECT submitted_at, first_name, last_name, email, mobile_phone, membership_type, sponsor_name,
        total_international_cents / 100.0 AS total_usd
   FROM application
  WHERE status = 'submitted'

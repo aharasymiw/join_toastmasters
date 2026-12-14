@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MEMBERSHIP_TYPE_LABELS } from "../shared/fees.ts";
 import { ApplicationForm, formatDay } from "./ApplicationForm.tsx";
 import { FeeSummary } from "./Fees.tsx";
+import { OfficerDesk } from "./OfficerDesk.tsx";
 import { SignIn } from "./SignIn.tsx";
 import { api, type Session, type SubmittedApplication } from "./api.ts";
 import { Notice } from "./fields.tsx";
@@ -14,6 +15,7 @@ type Screen =
   | { name: "unreachable"; message: string }
   | { name: "sign-in"; notice?: string }
   | { name: "form"; session: Session }
+  | { name: "officer"; email: string }
   | { name: "saved"; expiresAt: string }
   | {
       name: "submitted";
@@ -37,6 +39,8 @@ export function App() {
     const session = result.data;
     if (!session.signedIn) {
       setScreen({ name: "sign-in" });
+    } else if (session.officer) {
+      setScreen({ name: "officer", email: session.email });
     } else {
       if (session.application.status === "submitted") {
         setScreen({
@@ -139,6 +143,14 @@ export function App() {
               })
             }
             onSignedOut={() => setScreen({ name: "sign-in" })}
+            onSessionEnded={sessionEnded}
+          />
+        )}
+
+        {screen.name === "officer" && (
+          <OfficerDesk
+            email={screen.email}
+            onSignOut={() => void signOut()}
             onSessionEnded={sessionEnded}
           />
         )}

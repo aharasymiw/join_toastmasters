@@ -575,6 +575,15 @@ export function ApplicationForm(props: {
                 </option>
               ))}
             </SelectField>
+            <TextField
+              {...text("sponsorName")}
+              className="span-6"
+              label="Who invited you to join?"
+              optionalNote
+              hint="If a Toastmasters member sponsored you, give their name. A club officer will match it up."
+              autoComplete="off"
+              maxLength={LIMITS.sponsorName}
+            />
           </div>
 
           {!isNew && (

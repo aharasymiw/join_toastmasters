@@ -1,4 +1,5 @@
 import type { FeeBreakdown, MembershipType, Period } from "../shared/fees.ts";
+import type { OfficerApplication, OfficerListItem } from "../shared/officer.ts";
 import type { FieldErrors, FormValues, SubmissionValues } from "../shared/schema.ts";
 
 export interface FormContext {
@@ -29,6 +30,8 @@ export type StoredApplication =
 export interface Session {
   signedIn: true;
   email: string;
+  /** Named in OFFICER_EMAILS: sees the officer page instead of the form. */
+  officer: boolean;
   application: StoredApplication;
   context: FormContext;
 }
@@ -38,7 +41,9 @@ export interface ApiError {
   code: string;
   message: string;
   retryAfter?: number;
-  fields?: FieldErrors & { email?: string; otp?: string };
+  fields?: FieldErrors & { email?: string; otp?: string; signature?: string; certify?: string };
+  /** Sent with a 409 when another officer countersigned first. */
+  application?: OfficerApplication;
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: ApiError };
@@ -89,6 +94,7 @@ async function request<T>(
           : "Something went wrong. Try again in a minute.",
       retryAfter: typeof error?.retryAfter === "number" ? error.retryAfter : undefined,
       fields: error?.fields,
+      application: (error as { application?: OfficerApplication } | undefined)?.application,
     },
   };
 }
@@ -110,5 +116,17 @@ export const api = {
       "POST",
       "/application/submit",
       values,
+    ),
+  officerList: () => request<{ applications: OfficerListItem[] }>("GET", "/officer/applications"),
+  officerGet: (id: string) =>
+    request<{ application: OfficerApplication }>(
+      "GET",
+      `/officer/applications/${encodeURIComponent(id)}`,
+    ),
+  countersign: (id: string, signature: string, certify: boolean) =>
+    request<{ application: OfficerApplication }>(
+      "POST",
+      `/officer/applications/${encodeURIComponent(id)}/countersign`,
+      { signature, certify },
     ),
 };

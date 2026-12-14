@@ -13,7 +13,7 @@ personal email addresses on purpose. Look those up in the service dashboards.
 | Database        | Neon project `join_toastmasters`: Postgres 17, `aws-us-west-2`, database `neondb` |
 | Schema          | `migrations/001_init.sql` applied and recorded in `schema_migrations`             |
 | Connection pool | Hyperdrive config `evaluation-forum-db`, caching disabled, SSL required           |
-| Worker secrets  | `BETTER_AUTH_SECRET` and `RESEND_API_KEY` are set                                 |
+| Worker secrets  | `BETTER_AUTH_SECRET`, `RESEND_API_KEY` and `OFFICER_NOTIFY_EMAIL` are set         |
 | Daily cleanup   | Cron trigger at 09:17 UTC purges expired drafts, sessions and codes               |
 | Sending domain  | `evaluation.forum` verified in Resend; open and click tracking off                |
 | Receiving       | Cloudflare Email Routing forwards `join@evaluation.forum` to the club's Gmail     |
@@ -21,6 +21,34 @@ personal email addresses on purpose. Look those up in the service dashboards.
 | Gmail           | The club's Gmail account can send as `join@evaluation.forum` through Resend SMTP  |
 | HTTPS           | "Always Use HTTPS" is on for the zone                                             |
 | DMARC           | `v=DMARC1; p=none;`                                                               |
+
+## Not deployed yet
+
+Changes made to match Toastmasters' own Add Membership form, which a club officer fills in
+from each application:
+
+- Gender defaults to "Decline to respond", and the options follow Toastmasters' order.
+- City and organization are limited to 35 characters and email to 100, like Toastmasters' form.
+- A home number that matches the mobile number is refused.
+- A new optional question asks who invited the applicant (the sponsor).
+- **Officer page.** Anyone whose email is in `OFFICER_EMAILS` sees, after signing in with a
+  code, every submitted application instead of the form. Each one is laid out in the order of
+  Toastmasters' Add Membership form, with a plain-English copy button per answer (Toastmasters
+  refuses accents and curly quotes; the original stays stored as typed). The officer
+  countersigns there (typed name, a certification box, and the time are stored, once), so the
+  application on file carries both signatures that Club Central asks the officer to confirm.
+- The officer notification email links to the site. It still carries no personal details.
+
+**Order matters when deploying:**
+
+1. Run `migrations/002_sponsor.sql` and `migrations/003_officer_countersignature.sql` on
+   production (`vp run migrate`, or the Neon console plus `schema_migrations` rows). The new
+   code reads and writes those columns, so saves fail until they exist. The old code is
+   unaffected by them.
+2. `vp exec wrangler secret put OFFICER_EMAILS` with the officers' addresses, comma-separated.
+   (Or in the dashboard: Settings, Variables and Secrets, type Secret.) `OFFICER_NOTIFY_EMAIL`
+   is already set, so the no-personal-details alert goes out for each new application.
+3. Deploy.
 
 ## What has been tested
 
@@ -47,10 +75,6 @@ personal email addresses on purpose. Look those up in the service dashboards.
   fee taxed in CO, HI, LA, PA, TX and WA and dues taxed nowhere. Toastmasters' own per-state
   list could not be read automatically. Either verify it with Toastmasters or keep it labelled
   as an estimate. The form and the confirmation email both call it an estimate.
-- **Officer notification.** `OFFICER_NOTIFY_EMAIL` is not set, so nobody is told when an
-  application arrives.
-- **Reading submissions.** There is no admin screen. Applications are read with SQL (see the
-  README). Decide whether that is enough.
 - **Retention.** Submitted applications are kept forever. Pick a period.
 - **Time zone.** The dues month rolls over in `America/Denver`. Confirm the club's zone and set
   `APP_TIME_ZONE` if it differs.
