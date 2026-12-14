@@ -30,6 +30,7 @@ const TEXT_COLUMNS = {
   previousClubName: "previous_club_name",
   previousClubNumber: "previous_club_number",
   memberNumber: "member_number",
+  sponsorName: "sponsor_name",
 } as const satisfies Partial<Record<keyof FormValues, string>>;
 
 const FLAG_COLUMNS = {

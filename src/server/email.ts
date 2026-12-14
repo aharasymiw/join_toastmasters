@@ -193,20 +193,25 @@ export function confirmationEmail(opts: {
   };
 }
 
-/** Deliberately carries no personal details: it only says "go look". */
+/**
+ * Deliberately carries no personal details: it only says "go look". The
+ * details are on the officer page, behind an emailed sign-in code.
+ */
 export function officerEmail(opts: {
   membershipType: MembershipType;
   clubName: string;
+  appUrl: string;
 }): Omit<Message, "to"> {
   const label = MEMBERSHIP_TYPE_LABELS[opts.membershipType];
   return {
     subject: `New ${opts.clubName} membership application`,
-    text: `A membership application (${label}) was just submitted. The applicant was told someone will reach out in a day or two. Their details are in the application database.`,
+    text: `A membership application (${label}) was just submitted. The applicant was told someone will reach out in a day or two.\n\nTo read it, countersign it, and copy it into Club Central, sign in at ${opts.appUrl} with your officer email address.`,
     html: layout(
       "New membership application",
       `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;">New membership application</h1>
 <p style="margin:0 0 16px;">A membership application (${escapeHtml(label)}) was just submitted.</p>
-<p style="margin:0;">The applicant was told someone will reach out in a day or two. Their details are in the application database.</p>`,
+<p style="margin:0 0 16px;">The applicant was told someone will reach out in a day or two.</p>
+<p style="margin:0;">To read it, countersign it, and copy it into Club Central, sign in at <a href="${escapeHtml(opts.appUrl)}">${escapeHtml(opts.appUrl.replace(/^https?:\/\//, ""))}</a> with your officer email address.</p>`,
       opts.clubName,
     ),
   };

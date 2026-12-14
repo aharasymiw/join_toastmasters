@@ -17,6 +17,20 @@ const envSchema = z.object({
   EMAIL_REPLY_TO: optional(z.email()),
   /** If set, this address is told when an application is submitted. */
   OFFICER_NOTIFY_EMAIL: optional(z.email()),
+  /**
+   * Club officers who may read submitted applications and countersign them,
+   * comma-separated. Set it as a secret: this repository is public.
+   */
+  OFFICER_EMAILS: z
+    .string()
+    .default("")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter((email) => email !== ""),
+    )
+    .pipe(z.array(z.email("OFFICER_EMAILS must be email addresses separated by commas"))),
   CLUB_NAME: z.string().min(1).max(80).default("Evaluation Forum"),
   CLUB_DUES_CENTS: cents.default(0),
   CLUB_NEW_MEMBER_FEE_CENTS: cents.default(0),
@@ -42,6 +56,8 @@ export interface Config {
   emailFrom: string;
   emailReplyTo: string | undefined;
   officerNotifyEmail: string | undefined;
+  /** Lower-case. Empty means nobody can open the officer page. */
+  officerEmails: string[];
   club: {
     name: string;
     duesCents: number;
@@ -88,6 +104,7 @@ export function loadConfig(source: Record<string, unknown>): Config {
     emailFrom: env.EMAIL_FROM,
     emailReplyTo: env.EMAIL_REPLY_TO,
     officerNotifyEmail: env.OFFICER_NOTIFY_EMAIL,
+    officerEmails: env.OFFICER_EMAILS,
     club: {
       name: env.CLUB_NAME,
       duesCents: env.CLUB_DUES_CENTS,

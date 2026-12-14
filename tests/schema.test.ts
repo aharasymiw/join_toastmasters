@@ -60,7 +60,6 @@ describe("rejections", () => {
         "clubCity",
         "clubNumber",
         "firstName",
-        "gender",
         "lastName",
         "mobilePhone",
         "postalCode",
@@ -78,6 +77,15 @@ describe("rejections", () => {
     ["malformed ZIP", { postalCode: "5510" }, "postalCode"],
     ["impossible phone number", { mobilePhone: "123-456-7890" }, "mobilePhone"],
     ["no phone at all", { mobilePhone: "", homePhone: "" }, "mobilePhone"],
+    [
+      "same number for home and mobile",
+      { mobilePhone: "(612) 555-0147", homePhone: "1-612-555-0147" },
+      "homePhone",
+    ],
+    ["city over 35 characters", { city: "a".repeat(36) }, "city"],
+    ["organization over 35 characters", { organization: "a".repeat(36) }, "organization"],
+    ["markup in the sponsor's name", { sponsorName: "<b>Pat</b>" }, "sponsorName"],
+    ["no gender chosen", { gender: "" }, "gender"],
     ["unknown state", { state: "ZZ" }, "state"],
     ["not agreeing", { agreeToTerms: false }, "agreeToTerms"],
     ["not certifying age", { certifyAdult: false }, "certifyAdult"],
@@ -103,6 +111,23 @@ describe("rejections", () => {
     expect(submissionSchema.safeParse({ ...valid, firstName: 42 }).success).toBe(false);
     expect(submissionSchema.safeParse({ ...valid, contactMail: "yes" }).success).toBe(false);
     expect(submissionSchema.safeParse(null).success).toBe(false);
+  });
+});
+
+describe("matching Toastmasters' Add Membership form", () => {
+  test("gender defaults to Decline to respond, so a blank form still has an answer", () => {
+    expect(EMPTY_FORM.gender).toBe("decline");
+  });
+
+  test("a sponsor is optional, and kept when given", () => {
+    expect(errorsFor({ sponsorName: "" })).toEqual({});
+    expect(submissionSchema.parse({ ...valid, sponsorName: "  Pat  Lee " }).sponsorName).toBe(
+      "Pat Lee",
+    );
+  });
+
+  test("different home and mobile numbers are fine", () => {
+    expect(errorsFor({ homePhone: "612-555-0199" })).toEqual({});
   });
 });
 
@@ -164,6 +189,9 @@ describe("sign-in inputs", () => {
     expect(emailSchema.parse("  Pat@Example.COM ")).toBe("pat@example.com");
     expect(emailSchema.safeParse("nope").success).toBe(false);
     expect(emailSchema.safeParse(`${"a".repeat(250)}@example.com`).success).toBe(false);
+    // Toastmasters' own form stops at 100 characters.
+    expect(emailSchema.safeParse(`${"a".repeat(88)}@example.com`).success).toBe(true);
+    expect(emailSchema.safeParse(`${"a".repeat(89)}@example.com`).success).toBe(false);
   });
 
   test("codes are exactly six digits", () => {

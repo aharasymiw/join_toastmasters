@@ -37,6 +37,8 @@ export const RULES = {
   /** Draft saves (autosave is debounced; this is generous). */
   savePerUser: { window: 60, max: 40 },
   submitPerUser: { window: 600, max: 5 },
+  /** Officer page reads and countersignatures, per signed-in officer. */
+  officerPerUser: { window: 60, max: 60 },
 } as const satisfies Record<string, Rule>;
 
 /**
