@@ -21,7 +21,7 @@
   // Postgres, through Hyperdrive's connection pool.
   // Create with: wrangler hyperdrive create evaluation-forum-db --connection-string="postgres://…"
   // then paste the id it prints here.
-  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "REPLACE_WITH_HYPERDRIVE_ID" }],
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "64694dc7068c461ab95a37ac9be1aabd" }],
 
   // Daily cleanup of expired drafts, sessions and codes (09:17 UTC).
   "triggers": { "crons": ["17 9 * * *"] },
