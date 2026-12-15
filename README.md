@@ -83,8 +83,11 @@ One-time setup:
    ```sh
    openssl rand -base64 48 | vp exec wrangler secret put BETTER_AUTH_SECRET
    vp exec wrangler secret put RESEND_API_KEY
-   vp exec wrangler secret put OFFICER_EMAILS   # officers' addresses, comma-separated
+   vp exec wrangler secret put OFFICER_EMAILS        # officers' addresses, comma-separated
+   vp exec wrangler secret put OFFICER_NOTIFY_EMAIL  # who hears about new applications
    ```
+   In the dashboard, add these as Type **Secret**, never **Text**. The automatic deploy
+   checks all four are set before it does anything, and stops if one is missing.
 5. **Deploy:** `vp run deploy`. The `routes` entry attaches `join.evaluation.forum`.
 
 After that, deploys are automatic: `.github/workflows/ci.yml` checks every pull request,

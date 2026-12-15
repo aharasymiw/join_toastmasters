@@ -26,8 +26,17 @@
   // Daily cleanup of expired drafts, sessions and codes (09:17 UTC).
   "triggers": { "crons": ["17 9 * * *"] },
 
-  // Non-secret settings. Secrets (BETTER_AUTH_SECRET, RESEND_API_KEY) are set
-  // with `wrangler secret put NAME` and never appear in this file.
+  // Non-secret settings. Secrets (BETTER_AUTH_SECRET, RESEND_API_KEY,
+  // OFFICER_EMAILS, OFFICER_NOTIFY_EMAIL) are set with `wrangler secret put NAME`
+  // or in the dashboard as Type "Secret", and never appear in this file.
+  // The deploy workflow refuses to deploy if one is missing
+  // (scripts/check-worker-secrets.ts).
+  //
+  // keep_vars: a deploy normally replaces every plain-text variable with this
+  // list, erasing any added in the dashboard. This keeps those instead. The
+  // values below still win for the names listed here, and a name removed from
+  // this list stays on the Worker until it is deleted in the dashboard.
+  "keep_vars": true,
   "vars": {
     "APP_URL": "https://join.evaluation.forum",
     "EMAIL_FROM": "Evaluation Forum <join@evaluation.forum>",
