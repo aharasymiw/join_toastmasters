@@ -94,8 +94,9 @@ After that, deploys are automatic: `.github/workflows/ci.yml` checks every pull 
 and each push to `main` (a merged PR) is checked again, has its new migrations applied, and
 is deployed. It needs three GitHub Actions secrets, listed at the top of that file.
 
-Recommended Cloudflare dashboard settings: "Always Use HTTPS" on; a WAF rate-limiting rule
-on `/api/auth/*` as an outer layer; Bot Fight Mode on.
+Recommended Cloudflare dashboard settings: "Always Use HTTPS" on; Minimum TLS Version 1.2
+(not 1.3: see "Old browsers and TLS" below); DNSSEC on; a WAF rate-limiting rule on
+`/api/auth/*` as an outer layer; Bot Fight Mode on.
 
 Later schema changes: add `migrations/00N_name.sql` and merge. The workflow migrates
 before it deploys. Keep migrations additive (new columns, new tables) so the code that is
@@ -128,6 +129,12 @@ Update the table (and `TAX_TABLE_VERSION`, which is stored with every submission
 - **Sessions:** HttpOnly, SameSite=Strict, Secure cookie; ends after an hour idle. The session
   token never reaches JavaScript.
 - **CSRF:** every state-changing request must carry our own `Origin` and be JSON.
+- **Old browsers and TLS:** the zone accepts TLS 1.2 and 1.3. The page itself is public, and
+  a browser too old to run the form shows a plain message with the club's email address
+  (`index.html`; no script involved). Everything under `/api` refuses anything below
+  TLS 1.3, using the version Cloudflare reports for the connection, so sign-in codes and
+  applications only travel over 1.3. Raising the zone minimum to 1.3 would hide that message
+  from the oldest devices. The form needs a browser from about 2022 or later.
 - **XSS:** React escapes all output; a strict Content-Security-Policy allows scripts, styles
   and fonts only from the site itself; emails escape every interpolated value.
 - **SQL injection:** every value is a bound parameter; column names come from a fixed list.

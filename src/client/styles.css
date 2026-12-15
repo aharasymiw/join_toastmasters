@@ -147,6 +147,40 @@ a {
   max-width: 38rem;
 }
 
+/*
+ * The message index.html shows when the application cannot start (a browser
+ * too old for it). Hidden at first so a working browser never flashes it, then
+ * revealed by a delay alone: no script runs in the browsers that need it.
+ * Plain values only, because those browsers may not understand var() or clamp().
+ */
+.too-old {
+  max-width: 38rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+  background: #ffffff;
+  color: #12263a;
+  font-size: 1.1875rem;
+  visibility: hidden;
+  animation: too-old-reveal 0s linear 4s forwards;
+}
+
+.too-old h1 {
+  font-size: 1.75rem;
+  color: #004165;
+}
+
+/* main.tsx adds this when it can tell straight away that the browser is too old. */
+.too-old-now {
+  visibility: visible;
+  animation: none;
+}
+
+@keyframes too-old-reveal {
+  to {
+    visibility: visible;
+  }
+}
+
 .lede {
   font-size: 1.1875rem;
   color: var(--muted);

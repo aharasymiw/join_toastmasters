@@ -81,4 +81,6 @@ Do not reopen these unless the owner does.
   are required only for Transfer.
 - **Drafts:** expire 30 days after the last save. The signature and the two agreement boxes
   are never saved in a draft.
+- **TLS:** the zone minimum stays at 1.2 and `/api` alone requires 1.3. The club's audience
+  includes old devices, and on 1.2 they can still read the "newer browser" message.
 - **License:** MIT for the code. Toastmasters' text is theirs.

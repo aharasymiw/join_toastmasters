@@ -22,6 +22,8 @@ personal email addresses on purpose. Look those up in the service dashboards.
 | Other addresses  | Rejected. The catch-all rule is off                                                                                                                                  |
 | Gmail            | The club's Gmail account can send as `join@evaluation.forum` through Resend SMTP                                                                                     |
 | HTTPS            | "Always Use HTTPS" is on for the zone                                                                                                                                |
+| TLS              | Zone minimum is TLS 1.2. `/api` refuses anything below 1.3 (in the Worker); the page still loads on 1.2 so old browsers can read the "newer browser" message         |
+| DNSSEC           | On since 2026-12-15 (Cloudflare is also the registrar)                                                                                                               |
 | DMARC            | `v=DMARC1; p=none;`                                                                                                                                                  |
 
 ## Officer page and form changes (live since 2026-12-15)
@@ -82,11 +84,15 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
 
 ## What has been tested
 
-- Unit tests (103), lint, format and type-check pass.
+- Unit tests (112), lint, format and type-check pass.
 - The officer page's gate is tested through the real routes (`tests/officer-gate.test.ts`):
   signed-out visitors, applicants and near-miss addresses are refused before anything is read,
   and a countersignature records the signed-in officer once. The database is a stand-in in
   those tests, so they do not prove what the SQL itself returns.
+- The "newer browser" message was checked in headless Chrome against three copies of the
+  built site: a normal one (the message never shows), one whose script cannot be read (the
+  message shows after 4 seconds), and one missing a feature the form needs (it shows at once).
+  The TLS rule for `/api` is unit-tested (`tests/tls-gate.test.ts`).
 - The whole flow was exercised in a headless browser against a local Postgres: sign-in,
   autosave, reload, save for later, clear, submit, and returning after submission. A phone-width
   layout was included.
@@ -101,6 +107,9 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
   production, and the code and confirmation emails arrived. Still to check by hand: reply to a
   confirmation email and see the reply arrive in the club inbox.
 - The path where a code is killed after 5 wrong guesses was confirmed locally, not on production.
+- **Real old browsers.** The form is built for browsers from spring 2023 on and should run
+  in ones from about 2022 (Chrome 93, Firefox 98, Safari 15.4). That floor comes from reading
+  the built files, not from trying old devices.
 
 ## Open decisions for the owner
 
