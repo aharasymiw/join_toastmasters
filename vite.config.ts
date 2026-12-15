@@ -1,8 +1,15 @@
 import react from "@vitejs/plugin-react";
+import { cloudflare } from "@cloudflare/vite-plugin";
+import { sentryCloudflareVitePlugin } from "@sentry/cloudflare/vite";
+
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    cloudflare(),
+    sentryCloudflareVitePlugin(),
+  ],
   build: {
     outDir: "dist/client",
     emptyOutDir: true,

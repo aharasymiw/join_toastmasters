@@ -4,7 +4,7 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "evaluation-forum-join",
   "main": "src/server/worker.ts",
-  "compatibility_date": "2026-12-01",
+  "compatibility_date": "2026-12-14",
   // pg, better-auth and Buffer need Node's built-in modules.
   "compatibility_flags": ["nodejs_compat"],
 
