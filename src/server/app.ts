@@ -525,6 +525,11 @@ export function createApp(options: AppOptions) {
     return next();
   });
 
+  // TEMPORARY: proves Worker errors reach Sentry
+  officer.get("/sentry-test", () => {
+    throw new Error("Sentry Worker test");
+  });
+
   officer.get("/applications", async (c) => {
     return c.json({ applications: await listSubmitted(c.var.deps.pool) });
   });
