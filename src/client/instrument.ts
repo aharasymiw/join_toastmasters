@@ -1,6 +1,6 @@
 import * as Sentry from "@sentry/react";
 Sentry.init({
-  dsn: "https://b89eec1b739d7db610b2f1e55d9f0e52@o87286.ingest.us.sentry.io/4510034993545216",
+  dsn: "https://d4b34a647765e984daa1bffce91452d6@o4512579525083136.ingest.us.sentry.io/4512579946479616",
   // integrations: [
   //   // enables automatic instrumentation
   //   Sentry.browserTracingIntegration(),

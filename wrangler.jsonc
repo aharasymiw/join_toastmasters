@@ -44,6 +44,7 @@
     "CLUB_DUES_CENTS": "0",
     "CLUB_NEW_MEMBER_FEE_CENTS": "0",
     "APP_TIME_ZONE": "America/Denver",
+    "SENTRY_DSN": "https://838aa8298658358e2234101a0dacf63d@o4512579525083136.ingest.us.sentry.io/4512579557457920",
   },
 
   "observability": { "enabled": true },

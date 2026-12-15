@@ -12,6 +12,7 @@ import { createApp, type Deps } from "./app.ts";
 import { purgeExpired } from "./applications.ts";
 import { loadConfig } from "./config.ts";
 import { createDeps } from "./deps.ts";
+import * as Sentry from "@sentry/cloudflare";
 
 interface WorkerEnv {
   HYPERDRIVE: { connectionString: string };
@@ -45,17 +46,20 @@ const app = createApp({
   release: (c, deps) => c.executionCtx.waitUntil(closePool(deps)),
 });
 
-export default {
-  fetch: app.fetch,
+export default Sentry.withSentry(
+  (env: WorkerEnv) => ({ dsn: env.SENTRY_DSN as string | undefined }),
+  {
+    fetch: app.fetch,
 
-  /** Cron trigger (wrangler.jsonc): daily cleanup of expired data. */
-  async scheduled(_event: unknown, env: WorkerEnv, ctx: WorkerContext) {
-    const deps = depsFor(env);
-    ctx.waitUntil(
-      purgeExpired(deps.pool)
-        .then((counts) => console.log("purged", JSON.stringify(counts)))
-        .catch((error) => console.error("purge failed:", error))
-        .finally(() => closePool(deps)),
-    );
+    /** Cron trigger (wrangler.jsonc): daily cleanup of expired data. */
+    async scheduled(_event: unknown, env: WorkerEnv, ctx: WorkerContext) {
+      const deps = depsFor(env);
+      ctx.waitUntil(
+        purgeExpired(deps.pool)
+          .then((counts) => console.log("purged", JSON.stringify(counts)))
+          .catch((error) => console.error("purge failed:", error))
+          .finally(() => closePool(deps)),
+      );
+    },
   },
-};
+);
