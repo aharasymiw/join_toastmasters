@@ -47,8 +47,12 @@ Run `vp check` and `vp run test` before calling a change done.
   extension, and only erasable syntax works: no enums, no parameter properties.
 - **`src/server/app.ts` must stay runtime-agnostic.** It runs on Node (`node.ts`) and on
   Cloudflare Workers (`worker.ts`). Node-only APIs belong in `node.ts`.
-- **Never edit `migrations/001_init.sql`.** Production has applied it. Schema changes go in a
-  new `migrations/00N_name.sql`.
+- **Never edit a migration that production has applied** (`001` to `004` so far). Schema
+  changes go in a new `migrations/00N_name.sql`.
+- **The database refuses to delete a submitted application** (`migrations/004`), to turn one
+  back into a draft, or to `TRUNCATE` the table. A later migration or script that must do so
+  has to run `SET LOCAL app.allow_submitted_delete = 'on'` in its transaction. Ask the owner
+  first.
 - **Hyperdrive caching must stay disabled.** With it on, sessions and drafts read stale for up
   to a minute.
 - **Do not put `NODE_ENV` in `.env`.** Vite reads it and ships a development build of React.

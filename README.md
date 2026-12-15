@@ -161,6 +161,21 @@ SELECT submitted_at, first_name, last_name, email, mobile_phone, membership_type
  ORDER BY submitted_at DESC;
 ```
 
+## Deleting a submitted application
+
+The database refuses to delete a submitted application, or to turn one back into a draft, or
+to `TRUNCATE` the table (`migrations/004`). Nothing in the app does any of these, so the
+guard is there to stop mistakes. To remove one on purpose, say so in the same transaction:
+
+```sql
+BEGIN;
+SET LOCAL app.allow_submitted_delete = 'on';
+DELETE FROM application WHERE id = '…';
+COMMIT;
+```
+
+The switch ends with the transaction. The guard cannot stop `DROP TABLE`; backups cover that.
+
 ## License
 
 The code is released under the [MIT License](LICENSE).
