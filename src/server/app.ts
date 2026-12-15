@@ -41,6 +41,11 @@ export interface AppOptions {
   release?(c: Context, deps: Deps): void;
   /** Peer address when no trusted proxy header is configured. */
   socketAddress?(c: Context): string | undefined;
+  /**
+   * Called with every unexpected error before the generic 500 goes out.
+   * The Worker passes Sentry.captureException; this file stays runtime-agnostic.
+   */
+  reportError?(error: unknown, c: Context): void;
 }
 
 type Env = {
@@ -110,7 +115,8 @@ export function createApp(options: AppOptions) {
         styleSrc: ["'self'"],
         imgSrc: ["'self'", "data:"],
         fontSrc: ["'self'"],
-        connectSrc: ["'self'"],
+        // Sentry's ingest host: the browser SDK posts error reports there.
+        connectSrc: ["'self'", "https://o4512579525083136.ingest.us.sentry.io"],
         manifestSrc: ["'self'"],
         baseUri: ["'none'"],
         formAction: ["'self'"],
@@ -557,6 +563,7 @@ export function createApp(options: AppOptions) {
   api.onError((error, c) => {
     // Full detail to the log, nothing to the client.
     console.error(`${c.req.method} ${c.req.path} failed:`, error);
+    options.reportError?.(error, c);
     return fail(c, 500, "SERVER_ERROR", "Something went wrong on our side. Try again in a minute.");
   });
 
