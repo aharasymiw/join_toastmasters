@@ -42,6 +42,12 @@ export interface AppOptions {
   /** Peer address when no trusted proxy header is configured. */
   socketAddress?(c: Context): string | undefined;
   /**
+   * TLS version of the visitor's connection, where the host can tell (on
+   * Cloudflare, request.cf.tlsVersion, which the visitor cannot forge).
+   * When it reports anything older than TLS 1.3, /api refuses the request.
+   */
+  tlsVersion?(c: Context): string | undefined;
+  /**
    * Called with every unexpected error before the generic 500 goes out.
    * The Worker passes Sentry.captureException; this file stays runtime-agnostic.
    */
@@ -57,6 +63,13 @@ type Env = {
 };
 
 const MAX_BODY_BYTES = 16 * 1024;
+
+/**
+ * Protocol versions /api refuses. A list of the old ones, not "anything but
+ * 1.3": a host that reports nothing, or a future version, must not lock
+ * everyone out.
+ */
+const OLD_TLS = /^(SSLv\d(\.\d)?|TLSv1(\.[0-2])?)$/;
 
 function fail(
   c: Context,
@@ -141,6 +154,24 @@ export function createApp(options: AppOptions) {
   /* ---------- /api: dependencies, hygiene, CSRF, ceiling ---------- */
 
   const api = new Hono<Env>();
+
+  // The page itself is public and is served to older connections too, so an
+  // old browser can at least read why it won't work. Sign-in codes and
+  // applications only ever travel over TLS 1.3. This runs first: a refused
+  // request opens no database connection.
+  api.use(async (c, next) => {
+    const version = options.tlsVersion?.(c);
+    if (version !== undefined && OLD_TLS.test(version)) {
+      c.header("Cache-Control", "no-store");
+      return fail(
+        c,
+        403,
+        "TLS_TOO_OLD",
+        "Your connection uses an older security standard than this site accepts. Try a newer browser or a different network, or email join@evaluation.forum and we’ll help you apply.",
+      );
+    }
+    return next();
+  });
 
   api.use(async (c, next) => {
     const deps = await options.resolve(c);

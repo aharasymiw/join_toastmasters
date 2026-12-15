@@ -44,6 +44,8 @@ function closePool(deps: Deps): Promise<void> {
 const app = createApp({
   resolve: (c) => depsFor(c.env as WorkerEnv),
   release: (c, deps) => c.executionCtx.waitUntil(closePool(deps)),
+  // Set by Cloudflare's edge for the connection the request arrived on.
+  tlsVersion: (c) => (c.req.raw as Request & { cf?: { tlsVersion?: string } }).cf?.tlsVersion,
   // api.onError turns errors into a polite 500, so Sentry never sees them
   // unless we hand them over here.
   reportError: (error) => Sentry.captureException(error),

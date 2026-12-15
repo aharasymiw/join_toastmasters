@@ -13,7 +13,22 @@
     <title>Join Evaluation Forum</title>
   </head>
   <body>
-    <div id="app"></div>
+    <!-- Everything inside #app is replaced when the application starts. A browser
+         too old to start it keeps this message, which styles.css reveals after a
+         few seconds. No script is involved, so it works where scripts fail. -->
+    <div id="app">
+      <div class="too-old" id="too-old">
+        <h1>Join Evaluation Forum</h1>
+        <p>
+          The membership application hasn’t loaded. If this message stays, your web browser is
+          probably too old to run it.
+        </p>
+        <p>
+          Try a newer browser or another device, or email
+          <a href="mailto:join@evaluation.forum">join@evaluation.forum</a> and we’ll help you apply.
+        </p>
+      </div>
+    </div>
     <noscript>
       <p>This membership application needs JavaScript. Turn it on and reload the page.</p>
     </noscript>
