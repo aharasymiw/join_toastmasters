@@ -1,0 +1,71 @@
+# Checks every pull request. When a change lands on main, checks it again,
+# applies any new database migrations, then deploys the Worker.
+#
+# Secrets (GitHub → Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   account API token with "Edit Cloudflare Workers"
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account the Worker lives in
+#   DATABASE_URL           production Postgres, Neon's *direct* (unpooled)
+#                          connection string: the migrate script takes an
+#                          advisory lock, which a transaction pooler breaks
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.29.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Format, lint and type-check
+        run: pnpm exec vp check
+      - name: Unit tests
+        run: pnpm run test
+      - name: Build
+        run: pnpm run build
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    # Never two deploys at once; a newer push waits for the one in progress.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 12.29.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Migrations first: new code may need new columns, and every migration
+      # so far only adds, so the code that is live keeps working meanwhile.
+      - name: Apply database migrations
+        run: pnpm run migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Build and deploy the Worker
+        run: pnpm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

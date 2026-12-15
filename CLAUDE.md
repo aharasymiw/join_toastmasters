@@ -19,7 +19,8 @@ These come from the project owner.
 - If an explicit requirement seems better done differently, ask before building it the other
   way. Mentioning the change afterwards is not enough. Filling in something the owner did not
   specify is fine, as long as it is disclosed.
-- Commit, push and deploy only when asked.
+- Commit, push and deploy only when asked. Merging to `main` deploys (GitHub Actions), so
+  merging counts as deploying.
 - This repository is public. Never commit secrets, connection strings, account ids or anyone's
   personal email address, and keep them out of these notes too.
 
@@ -36,7 +37,7 @@ These come from the project owner.
 | `vp dev`                | SPA on http://localhost:5173, proxying `/api`            |
 | `vp run preview:worker` | Real Workers runtime on http://localhost:8788            |
 | `vp run migrate`        | Apply new files in `migrations/` to `DATABASE_URL`       |
-| `vp run deploy`         | Build and deploy the Worker (production)                 |
+| `vp run deploy`         | Build and deploy the Worker (production). Normally CI    |
 
 Run `vp check` and `vp run test` before calling a change done.
 

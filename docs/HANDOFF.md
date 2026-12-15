@@ -22,9 +22,9 @@ personal email addresses on purpose. Look those up in the service dashboards.
 | HTTPS           | "Always Use HTTPS" is on for the zone                                             |
 | DMARC           | `v=DMARC1; p=none;`                                                               |
 
-## Not deployed yet
+## Merged but not deployed yet
 
-Changes made to match Toastmasters' own Add Membership form, which a club officer fills in
+Merged in PR 1. Migrations 002 and 003 are already applied to production. Changes made to match Toastmasters' own Add Membership form, which a club officer fills in
 from each application:
 
 - Gender defaults to "Decline to respond", and the options follow Toastmasters' order.
@@ -39,16 +39,18 @@ from each application:
   application on file carries both signatures that Club Central asks the officer to confirm.
 - The officer notification email links to the site. It still carries no personal details.
 
-**Order matters when deploying:**
+Still to do before or with the deploy: set the `OFFICER_EMAILS` Worker secret
+(`vp exec wrangler secret put OFFICER_EMAILS`, or the dashboard: Settings, Variables and
+Secrets, type Secret). `OFFICER_NOTIFY_EMAIL` is already set.
 
-1. Run `migrations/002_sponsor.sql` and `migrations/003_officer_countersignature.sql` on
-   production (`vp run migrate`, or the Neon console plus `schema_migrations` rows). The new
-   code reads and writes those columns, so saves fail until they exist. The old code is
-   unaffected by them.
-2. `vp exec wrangler secret put OFFICER_EMAILS` with the officers' addresses, comma-separated.
-   (Or in the dashboard: Settings, Variables and Secrets, type Secret.) `OFFICER_NOTIFY_EMAIL`
-   is already set, so the no-personal-details alert goes out for each new application.
-3. Deploy.
+## Deploying
+
+`.github/workflows/ci.yml` runs `vp check`, the tests and the build on every pull request.
+A push to `main` runs them again, then `vp run migrate` against production, then
+`vp run deploy`. It needs three GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (an account
+token with "Edit Cloudflare Workers"), `CLOUDFLARE_ACCOUNT_ID`, and `DATABASE_URL` (Neon's
+direct, unpooled connection string, because the migrate script takes an advisory lock).
+Worker secrets such as `OFFICER_EMAILS` are still set in Cloudflare, not in GitHub.
 
 ## What has been tested
 
@@ -105,8 +107,8 @@ from each application:
 
 Access that a new machine or a cloud session will not have until it is granted:
 
-- **Deploying** needs a Cloudflare login (`vp exec wrangler login`) or a `CLOUDFLARE_API_TOKEN`
-  with Workers access.
+- **Deploying** happens in GitHub Actions on merge to `main`. A manual deploy needs a
+  Cloudflare login (`vp exec wrangler login`) or a `CLOUDFLARE_API_TOKEN` with Workers access.
 - **Production data** is reached through the Neon console or a Neon connector. Do not put the
   production connection string in a file in this repository.
 - **Email settings** are in the Resend and Cloudflare dashboards.
