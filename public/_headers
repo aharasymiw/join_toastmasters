@@ -1,8 +1,9 @@
 # Security headers for the static files Cloudflare serves directly.
 # Keep in step with secureHeaders() in src/server/app.ts, which covers /api/*
 # (and everything, when running under plain Node).
+# connect-src allows Sentry's ingest host, where the browser SDK sends errors.
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://o4512579525083136.ingest.us.sentry.io; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'
   Strict-Transport-Security: max-age=63072000; includeSubDomains
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
