@@ -59,6 +59,12 @@ must be added to the list in that script.
 **Merging a pull request into `main` deploys it to production.** The first automatic deploy
 ran on 2026-12-15 and passed.
 
+`main` is protected, for the owner too: changes arrive by pull request, and the `check` job
+must pass before the merge button works. No approving review is needed. Direct pushes and
+force pushes to `main` are refused. The `production` environment, which holds the three
+deploy secrets, only accepts runs from `main`. In an emergency the protection can be switched
+off under Settings → Branches.
+
 ## Versions
 
 Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its latest stable release.
@@ -76,7 +82,11 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
 
 ## What has been tested
 
-- Unit tests (79), lint, format and type-check pass.
+- Unit tests (103), lint, format and type-check pass.
+- The officer page's gate is tested through the real routes (`tests/officer-gate.test.ts`):
+  signed-out visitors, applicants and near-miss addresses are refused before anything is read,
+  and a countersignature records the signed-in officer once. The database is a stand-in in
+  those tests, so they do not prove what the SQL itself returns.
 - The whole flow was exercised in a headless browser against a local Postgres: sign-in,
   autosave, reload, save for later, clear, submit, and returning after submission. A phone-width
   layout was included.

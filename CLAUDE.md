@@ -20,7 +20,7 @@ These come from the project owner.
   way. Mentioning the change afterwards is not enough. Filling in something the owner did not
   specify is fine, as long as it is disclosed.
 - Commit, push and deploy only when asked. Merging to `main` deploys (GitHub Actions), so
-  merging counts as deploying.
+  merging counts as deploying. `main` is protected: work on a branch and open a pull request.
 - This repository is public. Never commit secrets, connection strings, account ids or anyone's
   personal email address, and keep them out of these notes too.
 
