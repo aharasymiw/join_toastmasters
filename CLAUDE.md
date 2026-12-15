@@ -64,6 +64,9 @@ Run `vp check` and `vp run test` before calling a change done.
   Do not reword it.
 - **The state tax table in `src/shared/tax.ts` is an unverified estimate.** Bump
   `TAX_TABLE_VERSION` whenever it changes; the version is stored with each submission.
+- **The R2 bucket `evaluation-forum-backups` holds applicants' personal details.** Keep it
+  private: no public address, no custom domain. `scripts/restore-applications.sql` reads the
+  files `src/server/backup.ts` writes, so change the two together and test a restore.
 
 ## Decisions already made
 

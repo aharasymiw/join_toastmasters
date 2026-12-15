@@ -88,7 +88,16 @@ One-time setup:
    ```
    In the dashboard, add these as Type **Secret**, never **Text**. The automatic deploy
    checks all four are set before it does anything, and stops if one is missing.
-5. **Deploy:** `vp run deploy`. The `routes` entry attaches `join.evaluation.forum`.
+5. **Backup bucket.** Turn on R2 in the Cloudflare dashboard, then create the private bucket
+   the daily backup writes to, and have it delete files after 90 days:
+   ```sh
+   vp exec wrangler r2 bucket create evaluation-forum-backups
+   vp exec wrangler r2 bucket lifecycle add evaluation-forum-backups \
+     --name expire-after-90-days --expire-days 90
+   ```
+   Never give the bucket a public address or a custom domain. A deploy fails until the
+   bucket exists.
+6. **Deploy:** `vp run deploy`. The `routes` entry attaches `join.evaluation.forum`.
 
 After that, deploys are automatic: `.github/workflows/ci.yml` checks every pull request,
 and each push to `main` (a merged PR) is checked again, has its new migrations applied, and
@@ -101,6 +110,33 @@ Recommended Cloudflare dashboard settings: "Always Use HTTPS" on; Minimum TLS Ve
 Later schema changes: add `migrations/00N_name.sql` and merge. The workflow migrates
 before it deploys. Keep migrations additive (new columns, new tables) so the code that is
 still live keeps working while it runs.
+
+## Backups
+
+Submitted applications are the one thing here that cannot be recreated, so there are two
+copies besides the live database:
+
+- **Neon's history.** Neon can restore the whole database to any moment in its history
+  window. On the free plan that window is 6 hours, so it only helps with a mistake caught
+  the same day.
+- **A daily file outside Neon.** Each day at 09:17 UTC the Worker writes every submitted
+  application, and the account rows they belong to, to the private R2 bucket
+  `evaluation-forum-backups` as `applications/YYYY-MM-DD.json` (`src/server/backup.ts`).
+  Every file is complete on its own. Drafts, sessions and codes are left out. If the copy
+  fails, the Worker reports it to Sentry.
+
+The files hold applicants' personal details. Keep the bucket private. Files are deleted
+after 90 days, which also means an application removed on purpose lives on in the backups
+for up to 90 days.
+
+To put applications back, download the newest good file and run the restore script. It only
+adds rows that are missing and never changes one that is still there:
+
+```sh
+vp exec wrangler r2 object get evaluation-forum-backups/applications/2026-12-15.json \
+  --file backup.json
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/restore-applications.sql
+```
 
 ## Sales tax: read this before launch
 

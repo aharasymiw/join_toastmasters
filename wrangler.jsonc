@@ -23,7 +23,14 @@
   // then paste the id it prints here.
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "64694dc7068c461ab95a37ac9be1aabd" }],
 
-  // Daily cleanup of expired drafts, sessions and codes (09:17 UTC).
+  // A private bucket for the daily copy of submitted applications
+  // (src/server/backup.ts). It must exist before a deploy:
+  //   wrangler r2 bucket create evaluation-forum-backups
+  // It holds personal details. Never give it a public address.
+  "r2_buckets": [{ "binding": "BACKUPS", "bucket_name": "evaluation-forum-backups" }],
+
+  // Once a day (09:17 UTC): back up submitted applications, then clean up
+  // expired drafts, sessions and codes.
   "triggers": { "crons": ["17 9 * * *"] },
 
   // Non-secret settings. Secrets (BETTER_AUTH_SECRET, RESEND_API_KEY,
