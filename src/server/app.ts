@@ -81,10 +81,10 @@ function fail(
   return c.json({ error: { code, message, ...extra } }, status);
 }
 
-function tooMany(c: Context, verdict: Verdict, message: string) {
+function tooMany(c: Context, verdict: Verdict, message: string, extra?: Record<string, unknown>) {
   const retryAfter = verdict.retryAfter ?? 60;
   c.header("Retry-After", String(retryAfter));
-  return fail(c, 429, "RATE_LIMITED", message, { retryAfter });
+  return fail(c, 429, "RATE_LIMITED", message, { retryAfter, ...extra });
 }
 
 function wait(seconds: number): string {
@@ -279,10 +279,21 @@ export function createApp(options: AppOptions) {
     }
     const cooldown = await limiter.consume("send:cooldown", email, RULES.sendCooldownPerEmail);
     if (!cooldown.allowed) {
+      // Not an error from the applicant's side: a code is very likely already
+      // in their inbox (they reloaded the page, or asked from another tab).
+      // The reason lets the sign-in screen say so and offer the code box, and
+      // expiresInSeconds is when that earlier code runs out, counted from
+      // when it was requested.
+      const window = RULES.sendCooldownPerEmail.window;
+      const retryAfter = Math.min(cooldown.retryAfter ?? window, window);
       return tooMany(
         c,
         cooldown,
-        `We just sent a code to that address. You can ask for another in ${wait(cooldown.retryAfter ?? 60)}.`,
+        `We just sent a code to that address. You can ask for another in ${wait(retryAfter)}.`,
+        {
+          reason: "CODE_RECENTLY_SENT",
+          expiresInSeconds: CODE_TTL_SECONDS - (window - retryAfter),
+        },
       );
     }
     const byEmail = await limiter.consume("send:email", email, RULES.sendPerEmail);

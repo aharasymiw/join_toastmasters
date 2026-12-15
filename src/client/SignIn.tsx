@@ -2,34 +2,63 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { OTP_LENGTH, emailSchema, otpSchema } from "../shared/schema.ts";
 import { api } from "./api.ts";
 import { Notice, TextField } from "./fields.tsx";
+import {
+  MANUAL_LIFETIME_MS,
+  clearPending,
+  readPending,
+  tabStore,
+  writePending,
+  type PendingSignIn,
+} from "./pending-sign-in.ts";
+
+const clock = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 
 /**
  * One form, two moments: ask for a code, then enter it. Someone coming back
  * with a code already in their inbox can skip straight to entering it.
  */
 export function SignIn(props: { clubName: string; notice?: string; onSignedIn: () => void }) {
-  const [email, setEmail] = useState("");
+  // A reload must not lose the step someone is on. What this tab was waiting
+  // for (the address and the times, never the code) is kept in its storage.
+  const [pending, setPending] = useState<PendingSignIn | null>(() =>
+    readPending(tabStore(), Date.now()),
+  );
+  const [email, setEmail] = useState(pending?.email ?? "");
   const [code, setCode] = useState("");
-  const [showCode, setShowCode] = useState(false);
-  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [showCode, setShowCode] = useState(pending !== null);
   const [busy, setBusy] = useState(false);
   const [emailError, setEmailError] = useState<string>();
   const [codeError, setCodeError] = useState<string>();
   const [formError, setFormError] = useState<string>();
-  const [resendIn, setResendIn] = useState(0);
+  // Clock times, not counters, so a reload or a sleeping tab cannot skew them.
+  const [resendAt, setResendAt] = useState(pending?.resendAt ?? 0);
+  const [now, setNow] = useState(() => Date.now());
   const codeRef = useRef<HTMLDivElement>(null);
 
-  // Countdown until another code can be requested.
   useEffect(() => {
-    if (resendIn <= 0) return;
-    const timer = window.setTimeout(() => setResendIn((seconds) => seconds - 1), 1000);
-    return () => window.clearTimeout(timer);
-  }, [resendIn]);
+    if (!showCode) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [showCode]);
+
+  const resendIn = Math.max(0, Math.ceil((resendAt - now) / 1000));
+  // Only a code we know the timing of can be called expired.
+  const expired = pending !== null && pending.source !== "manual" && now >= pending.expiresAt;
+
+  useEffect(() => {
+    if (expired) clearPending(tabStore());
+  }, [expired]);
+
+  function remember(next: PendingSignIn | null) {
+    setPending(next);
+    if (next) writePending(tabStore(), next);
+    else clearPending(tabStore());
+  }
 
   // When the code field appears, put the cursor in it.
   useEffect(() => {
     if (showCode) codeRef.current?.querySelector("input")?.focus();
-  }, [showCode, sentTo]);
+  }, [showCode, pending?.sentAt]);
 
   function checkEmail(): string | null {
     const parsed = emailSchema.safeParse(email);
@@ -49,11 +78,20 @@ export function SignIn(props: { clubName: string; notice?: string; onSignedIn: (
     setCodeError(undefined);
     const result = await api.sendCode(address);
     setBusy(false);
+    const at = Date.now();
+    setNow(at);
     if (result.ok) {
-      setSentTo(address);
+      const next = at + result.data.resendAfterSeconds * 1000;
+      remember({
+        email: address,
+        source: "sent",
+        sentAt: at,
+        expiresAt: at + result.data.expiresInSeconds * 1000,
+        resendAt: next,
+      });
+      setResendAt(next);
       setShowCode(true);
       setCode("");
-      setResendIn(result.data.resendAfterSeconds);
       return;
     }
     if (result.error.fields?.email) {
@@ -62,8 +100,25 @@ export function SignIn(props: { clubName: string; notice?: string; onSignedIn: (
     }
     if (result.error.code === "RATE_LIMITED" && result.error.retryAfter) {
       // A code may already be in their inbox; let them enter it.
+      const next = at + Math.min(result.error.retryAfter, 3600) * 1000;
       setShowCode(true);
-      setResendIn(Math.min(result.error.retryAfter, 3600));
+      setResendAt(next);
+      if (result.error.reason === "CODE_RECENTLY_SENT" && result.error.expiresInSeconds) {
+        // No new code went out, and that is fine: one was requested for this
+        // address under a minute ago. Say so plainly; this is not an error.
+        const known = pending?.email === address && pending.source === "sent" && !expired;
+        remember(
+          known
+            ? { ...pending, resendAt: next }
+            : {
+                email: address,
+                source: "recent",
+                expiresAt: at + result.error.expiresInSeconds * 1000,
+                resendAt: next,
+              },
+        );
+        return;
+      }
     }
     setFormError(result.error.message);
   }
@@ -79,6 +134,7 @@ export function SignIn(props: { clubName: string; notice?: string; onSignedIn: (
     const result = await api.verifyCode(address, parsedCode.data);
     setBusy(false);
     if (result.ok) {
+      remember(null);
       props.onSignedIn();
       return;
     }
@@ -137,6 +193,8 @@ export function SignIn(props: { clubName: string; notice?: string; onSignedIn: (
           onChange={(value) => {
             setEmail(value);
             if (emailError) setEmailError(undefined);
+            // What we remembered was about the other address.
+            if (pending && value.trim().toLowerCase() !== pending.email) remember(null);
           }}
           error={emailError}
           hint={
@@ -148,10 +206,23 @@ export function SignIn(props: { clubName: string; notice?: string; onSignedIn: (
 
         {showCode && (
           <div ref={codeRef}>
-            {sentTo && (
+            {pending && expired && (
+              <Notice tone="info" role="status">
+                The code for <strong>{pending.email}</strong> has expired. Send a new code.
+              </Notice>
+            )}
+            {pending?.source === "sent" && !expired && (
               <Notice tone="success" role="status">
-                We sent a code to <strong>{sentTo}</strong>. It expires in 10 minutes and works
-                once.
+                We sent a code to <strong>{pending.email}</strong>
+                {pending.sentAt ? ` at ${clock.format(pending.sentAt)}` : ""}. It works once, until{" "}
+                {clock.format(pending.expiresAt)}.
+              </Notice>
+            )}
+            {pending?.source === "recent" && !expired && (
+              <Notice tone="info" role="status">
+                A code was requested for <strong>{pending.email}</strong> less than a minute ago, so
+                we haven’t sent another. If it has arrived, enter it below. It works until about{" "}
+                {clock.format(pending.expiresAt)}.
               </Notice>
             )}
             <TextField
@@ -198,7 +269,14 @@ export function SignIn(props: { clubName: string; notice?: string; onSignedIn: (
               type="button"
               className="button button-quiet"
               onClick={() => {
-                if (checkEmail()) setShowCode(true);
+                const address = checkEmail();
+                if (!address) return;
+                remember({
+                  email: address,
+                  source: "manual",
+                  expiresAt: Date.now() + MANUAL_LIFETIME_MS,
+                });
+                setShowCode(true);
               }}
             >
               I already have a code

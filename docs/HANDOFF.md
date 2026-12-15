@@ -84,7 +84,7 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
 
 ## What has been tested
 
-- Unit tests (112), lint, format and type-check pass.
+- Unit tests (131), lint, format and type-check pass.
 - The officer page's gate is tested through the real routes (`tests/officer-gate.test.ts`):
   signed-out visitors, applicants and near-miss addresses are refused before anything is read,
   and a countersignature records the signed-in officer once. The database is a stand-in in
@@ -93,6 +93,10 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
   built site: a normal one (the message never shows), one whose script cannot be read (the
   message shows after 4 seconds), and one missing a feature the form needs (it shows at once).
   The TLS rule for `/api` is unit-tested (`tests/tls-gate.test.ts`).
+- Reloading during sign-in was exercised in headless Chrome against a local Postgres: the code
+  box, the address and the real countdown survive a reload; asking again inside the minute
+  says a code was already requested and sends nothing; the first code still signs in; a code
+  that runs out while the page is open says so.
 - The whole flow was exercised in a headless browser against a local Postgres: sign-in,
   autosave, reload, save for later, clear, submit, and returning after submission. A phone-width
   layout was included.

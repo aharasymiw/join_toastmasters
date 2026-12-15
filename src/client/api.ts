@@ -41,6 +41,10 @@ export interface ApiError {
   code: string;
   message: string;
   retryAfter?: number;
+  /** Why a request was held back, where the screen needs to tell cases apart. */
+  reason?: string;
+  /** With reason CODE_RECENTLY_SENT: how long the earlier code still works. */
+  expiresInSeconds?: number;
   fields?: FieldErrors & { email?: string; otp?: string; signature?: string; certify?: string };
   /** Sent with a 409 when another officer countersigned first. */
   application?: OfficerApplication;
@@ -93,6 +97,9 @@ async function request<T>(
           ? error.message
           : "Something went wrong. Try again in a minute.",
       retryAfter: typeof error?.retryAfter === "number" ? error.retryAfter : undefined,
+      reason: typeof error?.reason === "string" ? error.reason : undefined,
+      expiresInSeconds:
+        typeof error?.expiresInSeconds === "number" ? error.expiresInSeconds : undefined,
       fields: error?.fields,
       application: (error as { application?: OfficerApplication } | undefined)?.application,
     },
