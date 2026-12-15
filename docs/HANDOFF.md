@@ -16,7 +16,7 @@ personal email addresses on purpose. Look those up in the service dashboards.
 | Worker secrets   | `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `OFFICER_NOTIFY_EMAIL` and `OFFICER_EMAILS` are set                                                                          |
 | Deploys          | Automatic: every merge to `main` checks, migrates and deploys (see Deploying)                                                                                        |
 | Error monitoring | Sentry, errors only: `@sentry/react` in the browser, `@sentry/cloudflare` in the Worker (`SENTRY_DSN` in `wrangler.jsonc` vars). The CSP allows Sentry's ingest host |
-| Daily cleanup    | Cron trigger at 09:17 UTC purges expired drafts, sessions and codes                                                                                                  |
+| Daily job        | Cron trigger at 09:17 UTC copies submitted applications to the private R2 bucket `evaluation-forum-backups`, then purges expired drafts, sessions and codes          |
 | Sending domain   | `evaluation.forum` verified in Resend; open and click tracking off                                                                                                   |
 | Receiving        | Cloudflare Email Routing forwards `join@evaluation.forum` to the club's Gmail                                                                                        |
 | Other addresses  | Rejected. The catch-all rule is off                                                                                                                                  |
@@ -97,6 +97,10 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
   autosave, reload, save for later, clear, submit, and returning after submission. A phone-width
   layout was included.
 - The same API flow passed under the local Workers runtime (`vp run preview:worker`).
+- The daily backup was run in the local Workers runtime against a local Postgres: it wrote
+  the file to local bucket storage, then the cleanup ran. A local database was then emptied
+  and restored from a backup file with `scripts/restore-applications.sql`; every row came
+  back identical, and a second run changed nothing.
 - On production: the page loads with its security headers, HTTP redirects to HTTPS, health and
   session calls succeed, requests with a missing or foreign origin are refused, and a write
   reached Neon through Hyperdrive.
@@ -107,6 +111,10 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
   production, and the code and confirmation emails arrived. Still to check by hand: reply to a
   confirmation email and see the reply arrive in the club inbox.
 - The path where a code is killed after 5 wrong guesses was confirmed locally, not on production.
+- **A restore from the real bucket.** The backup and the restore were tested locally. Once a
+  few real files exist, download one and restore it into a scratch database to be sure.
+- **A missed backup.** A backup that fails is reported to Sentry. One that never runs (the
+  cron stops, the Worker is not deployed) is not noticed by anything.
 - **Real old browsers.** The form is built for browsers from spring 2023 on and should run
   in ones from about 2022 (Chrome 93, Firefox 98, Safari 15.4). That floor comes from reading
   the built files, not from trying old devices.
@@ -117,7 +125,8 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
   fee taxed in CO, HI, LA, PA, TX and WA and dues taxed nowhere. Toastmasters' own per-state
   list could not be read automatically. Either verify it with Toastmasters or keep it labelled
   as an estimate. The form and the confirmation email both call it an estimate.
-- **Retention.** Submitted applications are kept forever. Pick a period.
+- **Retention.** Submitted applications are kept forever. Pick a period. Backup files are
+  deleted after 90 days (a rule on the R2 bucket); keep that in step with whatever is chosen.
 - **Time zone.** The dues month rolls over in `America/Denver`. Confirm the club's zone and set
   `APP_TIME_ZONE` if it differs.
 - **Workers plan.** The paid plan ($5 a month) is recommended, because the free plan's CPU limit
@@ -130,6 +139,8 @@ Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its lates
   Fight Mode.
 - Watch Resend's free-plan limits: 100 emails a day and 3,000 a month, shared between the app
   and anything sent by hand from Gmail as `join@`.
+- Neon's free plan keeps 6 hours of history and has no scheduled snapshots. A paid plan
+  (Launch, pay for what is used) gives up to 7 days and daily snapshots.
 - Neon's free plan sleeps after a few idle minutes, so the first request after a quiet spell
   takes a second or so longer.
 

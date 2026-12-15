@@ -10,12 +10,15 @@
  */
 import { createApp, type Deps } from "./app.ts";
 import { purgeExpired } from "./applications.ts";
+import { exportSubmitted, type BackupStore } from "./backup.ts";
 import { loadConfig } from "./config.ts";
 import { createDeps } from "./deps.ts";
 import * as Sentry from "@sentry/cloudflare";
 
 interface WorkerEnv {
   HYPERDRIVE: { connectionString: string };
+  /** Private R2 bucket for the daily copy of submitted applications. */
+  BACKUPS?: BackupStore;
   [name: string]: unknown;
 }
 
@@ -56,11 +59,27 @@ export default Sentry.withSentry(
   {
     fetch: app.fetch,
 
-    /** Cron trigger (wrangler.jsonc): daily cleanup of expired data. */
+    /**
+     * Cron trigger (wrangler.jsonc), once a day: copy the submitted
+     * applications to the backup bucket, then clean up expired data. The copy
+     * goes first, so it never depends on the cleanup having worked.
+     */
     async scheduled(_event: unknown, env: WorkerEnv, ctx: WorkerContext) {
       const deps = depsFor(env);
+      const backup = async () => {
+        try {
+          if (!env.BACKUPS) throw new Error("no BACKUPS bucket is bound to this Worker");
+          const result = await exportSubmitted(deps.pool, env.BACKUPS, new Date());
+          console.log("backed up", JSON.stringify(result));
+        } catch (error) {
+          // A missed backup is silent otherwise; nobody is watching at 09:17 UTC.
+          console.error("backup failed:", error);
+          Sentry.captureException(error);
+        }
+      };
       ctx.waitUntil(
-        purgeExpired(deps.pool)
+        backup()
+          .then(() => purgeExpired(deps.pool))
           .then((counts) => console.log("purged", JSON.stringify(counts)))
           .catch((error) => console.error("purge failed:", error))
           .finally(() => closePool(deps)),
