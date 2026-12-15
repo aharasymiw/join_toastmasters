@@ -48,7 +48,12 @@ A push to `main` runs them again, then `vp run migrate` against production, then
 `vp run deploy`. It needs three GitHub Actions secrets: `CLOUDFLARE_API_TOKEN` (an account
 token with "Edit Cloudflare Workers"), `CLOUDFLARE_ACCOUNT_ID`, and `DATABASE_URL` (Neon's
 direct, unpooled connection string, because the migrate script takes an advisory lock).
-Worker secrets such as `OFFICER_EMAILS` are still set in Cloudflare, not in GitHub.
+Worker secrets such as `OFFICER_EMAILS` are still set in Cloudflare, not in GitHub. Set
+them as Type **Secret**: a plain-text variable added in the dashboard was once erased by a
+deploy. Two guards now stop a repeat. `keep_vars: true` in `wrangler.jsonc` keeps dashboard
+variables, and the deploy job runs `scripts/check-worker-secrets.ts` first, which fails the
+deploy and names any of the four required secrets that is missing. A new required secret
+must be added to the list in that script.
 
 **Merging a pull request into `main` deploys it to production.** The first automatic deploy
 ran on 2026-12-15 and passed.
