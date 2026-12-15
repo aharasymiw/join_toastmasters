@@ -122,7 +122,9 @@ Update the table (and `TAX_TABLE_VERSION`, which is stored with every submission
 ## Security model, briefly
 
 - **Sign-in:** 6-digit code, emailed; stored hashed; dies after 10 minutes, 5 wrong tries, or
-  first use; a new request replaces it. No passwords exist.
+  first use; a new request replaces it. No passwords exist. So that a reload does not lose
+  someone's place, the sign-in screen keeps the address that is waiting for a code and when
+  it was sent in the tab's `sessionStorage` (`pending-sign-in.ts`). The code is never stored.
 - **Rate limits** (`RULES` in `rate-limit.ts`): per email and per IP on sending and checking
   codes, per user on saving and submitting, and a per-IP ceiling on the whole API. Stored in
   Postgres, keyed by HMAC, so limits hold across Workers and no email/IP is stored readable.
