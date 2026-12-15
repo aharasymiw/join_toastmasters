@@ -7,22 +7,21 @@ personal email addresses on purpose. Look those up in the service dashboards.
 
 ## What is live
 
-| Piece           | State                                                                             |
-| --------------- | --------------------------------------------------------------------------------- |
-| Site            | https://join.evaluation.forum, served by the Worker `evaluation-forum-join`       |
-| Database        | Neon project `join_toastmasters`: Postgres 18, `aws-us-west-2`, database `neondb` |
-| Schema          | `migrations/001` to `003` applied and recorded in `schema_migrations`             |
-| Connection pool | Hyperdrive config `evaluation-forum-db`, caching disabled, SSL required           |
-| Worker secrets  | `BETTER_AUTH_SECRET`, `RESEND_API_KEY` and `OFFICER_NOTIFY_EMAIL` are set         |
-| Officer list    | `OFFICER_EMAILS` Worker secret; without it nobody sees the officer page           |
-| Deploys         | Automatic: every merge to `main` checks, migrates and deploys (see Deploying)     |
-| Daily cleanup   | Cron trigger at 09:17 UTC purges expired drafts, sessions and codes               |
-| Sending domain  | `evaluation.forum` verified in Resend; open and click tracking off                |
-| Receiving       | Cloudflare Email Routing forwards `join@evaluation.forum` to the club's Gmail     |
-| Other addresses | Rejected. The catch-all rule is off                                               |
-| Gmail           | The club's Gmail account can send as `join@evaluation.forum` through Resend SMTP  |
-| HTTPS           | "Always Use HTTPS" is on for the zone                                             |
-| DMARC           | `v=DMARC1; p=none;`                                                               |
+| Piece           | State                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| Site            | https://join.evaluation.forum, served by the Worker `evaluation-forum-join`                 |
+| Database        | Neon project `join_toastmasters`: Postgres 18, `aws-us-west-2`, database `neondb`           |
+| Schema          | `migrations/001` to `003` applied and recorded in `schema_migrations`                       |
+| Connection pool | Hyperdrive config `evaluation-forum-db`, caching disabled, SSL required                     |
+| Worker secrets  | `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `OFFICER_NOTIFY_EMAIL` and `OFFICER_EMAILS` are set |
+| Deploys         | Automatic: every merge to `main` checks, migrates and deploys (see Deploying)               |
+| Daily cleanup   | Cron trigger at 09:17 UTC purges expired drafts, sessions and codes                         |
+| Sending domain  | `evaluation.forum` verified in Resend; open and click tracking off                          |
+| Receiving       | Cloudflare Email Routing forwards `join@evaluation.forum` to the club's Gmail               |
+| Other addresses | Rejected. The catch-all rule is off                                                         |
+| Gmail           | The club's Gmail account can send as `join@evaluation.forum` through Resend SMTP            |
+| HTTPS           | "Always Use HTTPS" is on for the zone                                                       |
+| DMARC           | `v=DMARC1; p=none;`                                                                         |
 
 ## Officer page and form changes (live since 2026-12-15)
 
