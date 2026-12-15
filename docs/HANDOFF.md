@@ -1,6 +1,6 @@
 # Handoff notes
 
-Status as of 2026-12-14. Update this file when something here changes.
+Status as of 2026-12-15. Update this file when something here changes.
 
 This repository is public, so these notes leave out account ids, connection strings and
 personal email addresses on purpose. Look those up in the service dashboards.
@@ -10,10 +10,12 @@ personal email addresses on purpose. Look those up in the service dashboards.
 | Piece           | State                                                                             |
 | --------------- | --------------------------------------------------------------------------------- |
 | Site            | https://join.evaluation.forum, served by the Worker `evaluation-forum-join`       |
-| Database        | Neon project `join_toastmasters`: Postgres 17, `aws-us-west-2`, database `neondb` |
-| Schema          | `migrations/001_init.sql` applied and recorded in `schema_migrations`             |
+| Database        | Neon project `join_toastmasters`: Postgres 18, `aws-us-west-2`, database `neondb` |
+| Schema          | `migrations/001` to `003` applied and recorded in `schema_migrations`             |
 | Connection pool | Hyperdrive config `evaluation-forum-db`, caching disabled, SSL required           |
 | Worker secrets  | `BETTER_AUTH_SECRET`, `RESEND_API_KEY` and `OFFICER_NOTIFY_EMAIL` are set         |
+| Officer list    | `OFFICER_EMAILS` Worker secret; without it nobody sees the officer page           |
+| Deploys         | Automatic: every merge to `main` checks, migrates and deploys (see Deploying)     |
 | Daily cleanup   | Cron trigger at 09:17 UTC purges expired drafts, sessions and codes               |
 | Sending domain  | `evaluation.forum` verified in Resend; open and click tracking off                |
 | Receiving       | Cloudflare Email Routing forwards `join@evaluation.forum` to the club's Gmail     |
@@ -22,26 +24,23 @@ personal email addresses on purpose. Look those up in the service dashboards.
 | HTTPS           | "Always Use HTTPS" is on for the zone                                             |
 | DMARC           | `v=DMARC1; p=none;`                                                               |
 
-## Merged but not deployed yet
+## Officer page and form changes (live since 2026-12-15)
 
-Merged in PR 1. Migrations 002 and 003 are already applied to production. Changes made to match Toastmasters' own Add Membership form, which a club officer fills in
-from each application:
+PR 1 brought the form in line with Toastmasters' own Add Membership form, which a club officer
+fills in from each application:
 
 - Gender defaults to "Decline to respond", and the options follow Toastmasters' order.
 - City and organization are limited to 35 characters and email to 100, like Toastmasters' form.
 - A home number that matches the mobile number is refused.
-- A new optional question asks who invited the applicant (the sponsor).
+- An optional question asks who invited the applicant (the sponsor).
 - **Officer page.** Anyone whose email is in `OFFICER_EMAILS` sees, after signing in with a
   code, every submitted application instead of the form. Each one is laid out in the order of
   Toastmasters' Add Membership form, with a plain-English copy button per answer (Toastmasters
   refuses accents and curly quotes; the original stays stored as typed). The officer
   countersigns there (typed name, a certification box, and the time are stored, once), so the
   application on file carries both signatures that Club Central asks the officer to confirm.
+  An officer's address can't also apply: the officer page replaces the form for it.
 - The officer notification email links to the site. It still carries no personal details.
-
-Still to do before or with the deploy: set the `OFFICER_EMAILS` Worker secret
-(`vp exec wrangler secret put OFFICER_EMAILS`, or the dashboard: Settings, Variables and
-Secrets, type Secret). `OFFICER_NOTIFY_EMAIL` is already set.
 
 ## Deploying
 
@@ -52,9 +51,27 @@ token with "Edit Cloudflare Workers"), `CLOUDFLARE_ACCOUNT_ID`, and `DATABASE_UR
 direct, unpooled connection string, because the migrate script takes an advisory lock).
 Worker secrets such as `OFFICER_EMAILS` are still set in Cloudflare, not in GitHub.
 
+**Merging a pull request into `main` deploys it to production.** The first automatic deploy
+ran on 2026-12-15 and passed.
+
+## Versions
+
+Checked 2026-12-15. With Vite+ moved to 1.10, every npm package was on its latest stable release.
+
+- **Postgres 18 on Neon.** Moved from 17 on 2026-12-14 by creating a new Neon project and
+  running the migrations; the test data was discarded on purpose. Neon cannot upgrade a project
+  in place. Neon also offers Postgres 19, but Hyperdrive's documentation listed support only up to
+  18.x at the time. Check that list before moving to 19.
+- **Node 24** for local work and CI (`engines`, the workflow, README and CLAUDE.md all say 24).
+  Node 26 became the active LTS in October 2026 and Node 24 is in maintenance. Production runs
+  on Workers, so this only affects development, CI and the migrate script. Move all of those
+  together if you move.
+- **pnpm 12** waits a day before it installs a release (a supply-chain safeguard), so a package
+  published in the last 24 hours won't show as outdated yet.
+
 ## What has been tested
 
-- Unit tests (50), lint, format and type-check pass.
+- Unit tests (79), lint, format and type-check pass.
 - The whole flow was exercised in a headless browser against a local Postgres: sign-in,
   autosave, reload, save for later, clear, submit, and returning after submission. A phone-width
   layout was included.
@@ -65,10 +82,9 @@ Worker secrets such as `OFFICER_EMAILS` are still set in Cloudflare, not in GitH
 
 ## What has not been tested
 
-- **A real sign-in and submission on production.** When these notes were written, no real code
-  email had been requested, so the first real Resend send from the app was still unconfirmed.
-  The owner planned to do one full pass by hand: request a code, save, return, submit, then
-  reply to the confirmation email and see the reply arrive in the club inbox.
+- **Replying to the confirmation email.** The owner has signed in, saved and submitted on
+  production, and the code and confirmation emails arrived. Still to check by hand: reply to a
+  confirmation email and see the reply arrive in the club inbox.
 - The path where a code is killed after 5 wrong guesses was confirmed locally, not on production.
 
 ## Open decisions for the owner
