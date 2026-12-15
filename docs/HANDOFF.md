@@ -11,7 +11,7 @@ personal email addresses on purpose. Look those up in the service dashboards.
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Site             | https://join.evaluation.forum, served by the Worker `evaluation-forum-join`                                                                                          |
 | Database         | Neon project `join_toastmasters`: Postgres 18, `aws-us-west-2`, database `neondb`                                                                                    |
-| Schema           | `migrations/001` to `003` applied and recorded in `schema_migrations`                                                                                                |
+| Schema           | `migrations/001` to `004` applied and recorded in `schema_migrations`                                                                                                |
 | Connection pool  | Hyperdrive config `evaluation-forum-db`, caching disabled, SSL required                                                                                              |
 | Worker secrets   | `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `OFFICER_NOTIFY_EMAIL` and `OFFICER_EMAILS` are set                                                                          |
 | Deploys          | Automatic: every merge to `main` checks, migrates and deploys (see Deploying)                                                                                        |
